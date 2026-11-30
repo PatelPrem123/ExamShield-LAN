@@ -38,6 +38,7 @@ backups/
 !ExamShield_Teacher_Server.exe
 
 # Audit logs & history
+history_logs/
 history.bat
 history.csv
 history.txt
