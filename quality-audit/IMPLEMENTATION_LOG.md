@@ -349,3 +349,11 @@ All changes were performed under the **Execution Contract** (safe, reversible, l
 
 ### B. Teacher Control Center UI
 - **`teacher-server-app/src/teacher-ui/index.html`:** Added Topic-Wise Mastery Bar, average time per question on heatmap tiles, Per-Student Time Spent breakdown in the Drill-Down modal, and `exportHeatmapCsv()` CSV export.
+
+---
+
+## 8. Student Portal Keyboard Shortcuts & Help Modal (30 November 2026)
+
+### A. `teacher-server-app/src/public/index.html`
+- Added keyboard shortcuts during active exam: `1–4` / `A–D` (select option), `C` (clear answer), `N` / `ArrowRight` (next), `P` / `ArrowLeft` (previous), `M` (mark for review), `Ctrl+Enter` (submit), and `?` (toggle `#shortcutsHelpModal`).
+- Guarded against `<input>`/`<textarea>`/`<select>` focus, frozen/submitted states, and open confirm modals.
