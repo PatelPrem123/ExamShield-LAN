@@ -28,36 +28,36 @@ jobs:
           node-version: 22
           architecture: x64
           cache: npm
-          cache-dependency-path: teacher-server-app/package-lock.json
+          cache-dependency-path: 01_development/teacher-server-app/package-lock.json
 
       - name: Install Project Dependencies
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm ci
 
       - name: Execute Core Unit Tests
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm test
 
       - name: Execute Security & Penetration Hardening Tests
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:security
 
       - name: Execute End-to-End Integration Tests
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:integration
 
       - name: Execute Multi-Batch Isolation Tests
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:batch
 
       - name: Execute System & Concurrency SLA Checks
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:system
 
       - name: Execute User Acceptance Tests (UAT)
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:acceptance
 
       - name: Execute Analytics & Integrity TDD Specs
-        working-directory: teacher-server-app
+        working-directory: 01_development/teacher-server-app
         run: npm run test:tdd
