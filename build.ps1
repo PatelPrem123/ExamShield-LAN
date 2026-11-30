@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # ExamShield LAN - Enterprise Build & Distribution Automation Script
 # Version: 2.5.0
 # Description: Synchronizes sources, packages clean zip distribution, and compiles
@@ -35,43 +35,59 @@ try {
     Write-Step "Resolving workspace paths and tools..."
 
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-    $rootDir = [System.IO.Path]::GetFullPath((Join-Path $scriptDir ".."))
-    if (!(Test-Path (Join-Path $rootDir "teacher-server-app"))) {
-        $rootDir = [System.IO.Path]::GetFullPath($scriptDir)
-    }
+    $rootDir = [System.IO.Path]::GetFullPath($scriptDir)
 
-    # Dynamically resolve distribution folder and zip without fragile emoji literals
-    $distDirItem = Get-ChildItem -Path $rootDir -Directory -Filter "*Teacher Control Center*" | Select-Object -First 1
+    # Dynamically resolve distribution folder and zip across root and categorized folders
+    $distDirItem = Get-ChildItem -Path (Join-Path $rootDir "02_ready_to_go") -Directory -Filter "*Teacher Control Center*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($null -eq $distDirItem) {
+        $distDirItem = Get-ChildItem -Path $rootDir -Directory -Filter "*Teacher Control Center*" | Select-Object -First 1
+    }
     if ($null -eq $distDirItem) {
         throw "Could not locate distribution directory matching *Teacher Control Center* under $rootDir"
     }
     $distFolder = [System.IO.Path]::GetFullPath($distDirItem.FullName)
 
-    $distZipItem = Get-ChildItem -Path $rootDir -File -Filter "*Teacher Control Center.zip" | Select-Object -First 1
-    if ($null -eq $distZipItem) {
-        $distZipPath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "ExamShield LAN - Teacher Control Center.zip"))
+    $releaseZipsDir = Join-Path $rootDir "04_release_zips"
+    if (Test-Path $releaseZipsDir) {
+        $distZipPath = [System.IO.Path]::GetFullPath((Join-Path $releaseZipsDir "ExamShield LAN 🛡️ - Teacher Control Center.zip"))
     } else {
-        $distZipPath = [System.IO.Path]::GetFullPath($distZipItem.FullName)
+        $distZipItem = Get-ChildItem -Path $rootDir -File -Filter "*Teacher Control Center.zip" | Select-Object -First 1
+        if ($null -eq $distZipItem) {
+            $distZipPath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "ExamShield LAN - Teacher Control Center.zip"))
+        } else {
+            $distZipPath = [System.IO.Path]::GetFullPath($distZipItem.FullName)
+        }
     }
 
-    $teacherServerAppDir = [System.IO.Path]::GetFullPath((Join-Path $rootDir "teacher-server-app"))
+    $devDir = Join-Path $rootDir "01_development"
+    if (Test-Path (Join-Path $devDir "teacher-server-app")) {
+        $teacherServerAppDir = [System.IO.Path]::GetFullPath((Join-Path $devDir "teacher-server-app"))
+    } else {
+        $teacherServerAppDir = [System.IO.Path]::GetFullPath((Join-Path $rootDir "teacher-server-app"))
+    }
     $teacherSrcDir = [System.IO.Path]::GetFullPath((Join-Path $teacherServerAppDir "src"))
     $distTeacherSrcDir = [System.IO.Path]::GetFullPath((Join-Path $distFolder "teacher-server-app\src"))
     
     $iconPath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "app.ico"))
-    $setupExePath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "ExamShield_LAN_v2.5.0_Setup.exe"))
+
+    $installersDir = Join-Path $rootDir "03_installers_exe"
+    if (Test-Path $installersDir) {
+        $setupExePath = [System.IO.Path]::GetFullPath((Join-Path $installersDir "ExamShield_LAN_v2.5.16_Setup.exe"))
+    } else {
+        $setupExePath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "ExamShield_LAN_v2.5.16_Setup.exe"))
+    }
 
     $buildTempDir = [System.IO.Path]::GetFullPath((Join-Path $rootDir "build_temp"))
     $tempZipPath = [System.IO.Path]::GetFullPath((Join-Path $buildTempDir "payload.zip"))
     $uninstallerExePath = [System.IO.Path]::GetFullPath((Join-Path $buildTempDir "Uninstall_ExamShield.exe"))
 
-    $installerCsPath = Join-Path $rootDir "scripts\Installer.cs"
+    $installerCsPath = Join-Path $devDir "scripts\Installer.cs"
     if (!(Test-Path $installerCsPath)) {
-        $installerCsPath = "C:\Users\Administrator\.gemini\antigravity\brain\c33364d0-00d1-47d1-96d3-e752037162c8\scratch\Installer.cs"
+        $installerCsPath = Join-Path $rootDir "scripts\Installer.cs"
     }
-    $uninstallerCsPath = Join-Path $rootDir "scripts\Uninstaller.cs"
+    $uninstallerCsPath = Join-Path $devDir "scripts\Uninstaller.cs"
     if (!(Test-Path $uninstallerCsPath)) {
-        $uninstallerCsPath = "C:\Users\Administrator\.gemini\antigravity\brain\c33364d0-00d1-47d1-96d3-e752037162c8\scratch\Uninstaller.cs"
+        $uninstallerCsPath = Join-Path $rootDir "scripts\Uninstaller.cs"
     }
 
     $cscPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"

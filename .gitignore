@@ -20,6 +20,9 @@ ExamShield_LAN_*_Setup.exe
 runtime/node.exe
 **/node.exe
 **/runtime/node.exe
+02_ready_to_go/
+03_installers_exe/
+04_release_zips/
 ExamShield LAN * - Teacher Control Center/
 ExamShield LAN * - Student Portal/
 # Documentation & Audit tracking

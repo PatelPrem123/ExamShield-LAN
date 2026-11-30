@@ -357,3 +357,22 @@ All changes were performed under the **Execution Contract** (safe, reversible, l
 ### A. `teacher-server-app/src/public/index.html`
 - Added keyboard shortcuts during active exam: `1–4` / `A–D` (select option), `C` (clear answer), `N` / `ArrowRight` (next), `P` / `ArrowLeft` (previous), `M` (mark for review), `Ctrl+Enter` (submit), and `?` (toggle `#shortcutsHelpModal`).
 - Guarded against `<input>`/`<textarea>`/`<select>` focus, frozen/submitted states, and open confirm modals.
+
+---
+
+## 9. Repository Structure Reorganization & Flaw Remediation (30 November 2026)
+
+### A. Categorized Layout Reorganization
+- Reorganized workspace into clear categorical folders without breaking relative builds:
+  - `01_development/`: `teacher-server-app/`, `student-client-app/`, `ui-demo/`, `scratch/`, `sample-papers/`, `scripts/`.
+  - `02_ready_to_go/`: `ExamShield LAN 🛡️ - Student Portal/`, `ExamShield LAN 🛡️ - Teacher Control Center/`, `.bat` launchers.
+  - `03_installers_exe/`: Standalone `.exe` launchers and native Windows Setup installers (`v2.5.16`).
+  - `04_release_zips/`: All packaged distribution `.zip` archives.
+
+### B. Build Script & Git Hardening
+- **`build.ps1`:** Updated to resolve `01_development`, `02_ready_to_go`, `03_installers_exe`, and `04_release_zips` cleanly while maintaining fallback to legacy root paths. Updated output version to `v2.5.16`.
+- **`.gitignore`:** Added `02_ready_to_go/`, `03_installers_exe/`, `04_release_zips/` to protect git history from binary bloat.
+
+### C. Verification Evidence
+- `01_development/teacher-server-app`: `node unitTests.js` passed 22/22 tests in 1.73s.
+- `.\build.ps1`: Completed in 22.15s, generated clean distribution ZIP and Setup Installer.
