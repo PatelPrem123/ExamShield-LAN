@@ -35,7 +35,13 @@ try {
     Write-Step "Resolving workspace paths and tools..."
 
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-    $rootDir = [System.IO.Path]::GetFullPath($scriptDir)
+    # When located in 01_development\scripts, root is two levels up
+    $candidateRoot = [System.IO.Path]::GetFullPath((Join-Path $scriptDir "..\.."))
+    if (Test-Path (Join-Path $candidateRoot "01_development")) {
+        $rootDir = $candidateRoot
+    } else {
+        $rootDir = [System.IO.Path]::GetFullPath($scriptDir)
+    }
 
     # Dynamically resolve distribution folder and zip across root and categorized folders
     $distDirItem = Get-ChildItem -Path (Join-Path $rootDir "02_ready_to_go") -Directory -Filter "*Teacher Control Center*" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -68,7 +74,11 @@ try {
     $teacherSrcDir = [System.IO.Path]::GetFullPath((Join-Path $teacherServerAppDir "src"))
     $distTeacherSrcDir = [System.IO.Path]::GetFullPath((Join-Path $distFolder "teacher-server-app\src"))
     
-    $iconPath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "app.ico"))
+    $iconPath = Join-Path $devDir "assets\app.ico"
+    if (!(Test-Path $iconPath)) {
+        $iconPath = Join-Path $rootDir "app.ico"
+    }
+    $iconPath = [System.IO.Path]::GetFullPath($iconPath)
 
     $installersDir = Join-Path $rootDir "03_installers_exe"
     if (Test-Path $installersDir) {
