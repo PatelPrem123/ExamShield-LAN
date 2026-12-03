@@ -46,9 +46,10 @@ function isValidAdminToken(token) {
     return false;
   }
 
-  // Fallback to SHA-256 hash verification (for testing & backward compatibility)
+  // Fallback to SHA-256 hash verification (requires configured DB PIN, no hardcoded default)
   const exam = db.getActiveExam();
-  const expectedToken = getAdminToken(exam ? (exam.admin_pin || 'admin123') : 'admin123');
+  if (!exam || !exam.admin_pin) return false;
+  const expectedToken = getAdminToken(exam.admin_pin);
   return token === expectedToken;
 }
 

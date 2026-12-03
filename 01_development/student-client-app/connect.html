@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <title>Connect to ExamShield Host</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #fff; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1.5rem; }
+  </style>
 </head>
 <body class="bg-slate-900 text-white flex items-center justify-center min-h-screen p-6 font-sans">
   <div class="max-w-md w-full bg-slate-800 rounded-3xl p-8 border border-slate-700 shadow-2xl text-center space-y-6">
@@ -33,8 +35,6 @@
   </div>
 
   <script>
-    const { ipcRenderer } = require('electron');
-
     document.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => {
       if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) || (e.ctrlKey && ['u', 'U', 's', 'S'].includes(e.key))) {
@@ -46,7 +46,9 @@
       e.preventDefault();
       const host = document.getElementById('hostInput').value.trim();
       if (!host) return;
-      ipcRenderer.send('connect_to_server', host);
+      if (window.electronAPI && window.electronAPI.connectToServer) {
+        window.electronAPI.connectToServer(host);
+      }
     }
   </script>
 </body>

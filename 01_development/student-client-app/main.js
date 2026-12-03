@@ -10,8 +10,9 @@ function createConnectWindow() {
     resizable: false,
     title: 'ExamShield LAN 🛡️ - Connect to Host',
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
 

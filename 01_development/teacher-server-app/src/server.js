@@ -59,10 +59,11 @@ app.use((req, res, next) => {
 // 2. Cross-Origin Resource Sharing
 app.use(cors());
 
-// 3. Pre-parsing Body Size Guard for Student Routes (VULN-06 DoS Defense: 200KB limit)
+// 3. Strict 200KB JSON Body Parser for Student Routes (VULN-06 DoS Defense against chunked bypass)
 app.use('/api/student', studentBodySizeGuard);
+app.use('/api/student', express.json({ limit: '200kb' }));
 
-// 4. Request Body Parsers (Tiered: 50MB for teacher uploads, 200KB pre-guarded for students)
+// 4. Request Body Parsers (50MB for teacher uploads)
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 

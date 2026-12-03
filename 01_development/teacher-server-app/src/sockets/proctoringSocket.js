@@ -18,19 +18,26 @@ const db = require('../database');
 const { isValidAdminToken } = require('../middleware/auth');
 const { formatLocalTime } = require('../utils/dateUtils');
 
+function verifyStudentSocket(socket, sessionId, studentToken) {
+  if (!sessionId) return null;
+  const session = db.getSessionById(sessionId);
+  if (!session) return null;
+  if (socket.sessionId && socket.sessionId !== sessionId) return null;
+  if (session.auth_token) {
+    const token = studentToken || socket.studentToken;
+    if (!token || token !== session.auth_token) return null;
+  }
+  return session;
+}
+
 function setupProctoringSocket(io) {
   io.on('connection', (socket) => {
 
     // Candidate joins exam room with cryptographic session token validation
     socket.on('student_join', ({ sessionId, studentName, studentToken }) => {
-      const session = db.getSessionById(sessionId);
+      const session = verifyStudentSocket(socket, sessionId, studentToken);
       if (!session) {
-        socket.emit('auth_error', { error: 'Session not found' });
-        return;
-      }
-
-      if (session.auth_token && studentToken && session.auth_token !== studentToken) {
-        socket.emit('auth_error', { error: 'Unauthorized: Student Session Token mismatch' });
+        socket.emit('auth_error', { error: 'Unauthorized: Invalid session or token' });
         return;
       }
 
@@ -39,13 +46,13 @@ function setupProctoringSocket(io) {
         socket.join(`batch_${session.batch_code}`);
       }
       socket.sessionId = sessionId;
-      socket.studentName = studentName;
+      socket.studentName = studentName || session.student_name;
       socket.batchCode = session.batch_code;
       socket.studentToken = studentToken || session.auth_token;
 
       io.to('teacher').emit('student_online', {
         sessionId,
-        studentName,
+        studentName: socket.studentName,
         batch_code: session.batch_code,
         is_waiting: !!session.is_waiting
       });
@@ -53,25 +60,10 @@ function setupProctoringSocket(io) {
 
     // Real-time answer auto-save with cross-session hijack protection
     socket.on('save_answer', ({ sessionId, questionId, answers, studentToken }) => {
-      if (!sessionId || questionId === undefined) return;
-
-      const session = db.getSessionById(sessionId);
+      if (questionId === undefined) return;
+      const session = verifyStudentSocket(socket, sessionId, studentToken);
       if (!session || session.status === 'submitted') return;
 
-      if (socket.sessionId && socket.sessionId !== sessionId) {
-        console.warn(`[Security Alert] Blocked attempt to alter answers: socket ${socket.sessionId} != ${sessionId}`);
-        return;
-      }
-
-      if (session.auth_token) {
-        const token = studentToken || socket.studentToken;
-        if (token && token !== session.auth_token) {
-          console.warn(`[Security Alert] Blocked save_answer with invalid token for session ${sessionId}`);
-          return;
-        }
-      }
-
-      // Auto-bind session on socket if reconnected
       if (!socket.sessionId) {
         socket.sessionId = sessionId;
         socket.studentName = session.student_name;
@@ -119,15 +111,17 @@ function setupProctoringSocket(io) {
     });
 
     // Question bookmarking for review
-    socket.on('toggle_review', ({ sessionId, questionId, isMarked }) => {
-      if (socket.sessionId && socket.sessionId !== sessionId) return;
+    socket.on('toggle_review', ({ sessionId, questionId, isMarked, studentToken }) => {
+      const session = verifyStudentSocket(socket, sessionId, studentToken);
+      if (!session || session.status === 'submitted') return;
       const marks = db.toggleMarkForReview(sessionId, questionId, isMarked);
       socket.emit('review_toggled_ack', { questionId, marks });
     });
 
     // Heartbeat and remaining timer sync with automatic active question reconciliation
-    socket.on('heartbeat', ({ sessionId, remainingSeconds, currentQuestionId }) => {
-      if (socket.sessionId && socket.sessionId !== sessionId) return;
+    socket.on('heartbeat', ({ sessionId, remainingSeconds, currentQuestionId, studentToken }) => {
+      const session = verifyStudentSocket(socket, sessionId, studentToken);
+      if (!session || session.status === 'submitted') return;
       db.updateHeartbeat(sessionId, remainingSeconds);
       if (currentQuestionId !== undefined && currentQuestionId !== null) {
         db.updateStudentCurrentQuestion(sessionId, currentQuestionId);
@@ -140,8 +134,9 @@ function setupProctoringSocket(io) {
     });
 
     // Anti-Cheating: Window blur / Alt+Tab focus loss event
-    socket.on('focus_lost', ({ sessionId, studentName, reason }) => {
-      if (socket.sessionId && socket.sessionId !== sessionId) return;
+    socket.on('focus_lost', ({ sessionId, studentName, reason, studentToken }) => {
+      const session = verifyStudentSocket(socket, sessionId, studentToken);
+      if (!session || session.status === 'submitted') return;
 
       const timestamp = formatLocalTime(new Date());
       const violationReason = reason || 'Focus lost (window blur, Alt+Tab, or minimized)';
