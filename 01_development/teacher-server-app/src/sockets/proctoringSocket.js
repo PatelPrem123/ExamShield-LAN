@@ -31,6 +31,36 @@ function verifyStudentSocket(socket, sessionId, studentToken) {
 }
 
 function setupProctoringSocket(io) {
+  // Batch high-frequency telemetry writes every 2.5s to reduce SQLite disk I/O under 100-200+ students
+  const pendingHeartbeats = new Map(); // sessionId -> remainingSeconds
+  const pendingQuestions = new Map();  // sessionId -> { questionId, questionTimes }
+
+  const flushTimer = setInterval(() => {
+    if (pendingHeartbeats.size === 0 && pendingQuestions.size === 0) return;
+    try {
+      const flushTx = db.db.transaction(() => {
+        for (const [sid, rem] of pendingHeartbeats.entries()) {
+          db.updateHeartbeat(sid, rem);
+        }
+        for (const [sid, qData] of pendingQuestions.entries()) {
+          if (qData.questionId !== undefined && qData.questionId !== null) {
+            db.updateStudentCurrentQuestion(sid, qData.questionId);
+          }
+          if (qData.questionTimes) {
+            db.updateStudentQuestionTimes(sid, qData.questionTimes);
+          }
+        }
+      });
+      flushTx();
+    } catch (err) {
+      console.error('[Telemetry Batch Flush Error]', err.message);
+    } finally {
+      pendingHeartbeats.clear();
+      pendingQuestions.clear();
+    }
+  }, 2500);
+  if (flushTimer.unref) flushTimer.unref();
+
   io.on('connection', (socket) => {
 
     // Candidate joins exam room with cryptographic session token validation
@@ -97,10 +127,10 @@ function setupProctoringSocket(io) {
         if (token && token !== session.auth_token) return;
       }
 
-      db.updateStudentCurrentQuestion(sessionId, questionId);
-      if (questionTimes && typeof questionTimes === 'object') {
-        db.updateStudentQuestionTimes(sessionId, questionTimes);
-      }
+      pendingQuestions.set(sessionId, {
+        questionId,
+        questionTimes: (questionTimes && typeof questionTimes === 'object') ? questionTimes : null
+      });
 
       io.to('teacher').emit('student_focus_question', {
         sessionId,
@@ -125,9 +155,10 @@ function setupProctoringSocket(io) {
       const exam = db.getExamById(session.exam_id) || db.getActiveExam();
       const maxAllowedSec = ((exam ? Number(exam.duration_minutes || 60) : 60) * 60) + 3600;
       const safeRemaining = Math.max(0, Math.min(Number(remainingSeconds) || 0, maxAllowedSec));
-      db.updateHeartbeat(sessionId, safeRemaining);
+      pendingHeartbeats.set(sessionId, safeRemaining);
       if (currentQuestionId !== undefined && currentQuestionId !== null) {
-        db.updateStudentCurrentQuestion(sessionId, currentQuestionId);
+        const prev = pendingQuestions.get(sessionId) || {};
+        pendingQuestions.set(sessionId, { ...prev, questionId: currentQuestionId });
       }
       io.to('teacher').emit('student_heartbeat_update', {
         sessionId,
