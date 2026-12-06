@@ -234,6 +234,14 @@ router.delete('/exam/questions', requireAdminAuth, asyncHandler(async (req, res)
   const exam = db.getActiveExam();
   const { topic } = req.query;
 
+  const activeSessions = (db.getAllStudentSessions(exam.id, 'all') || []).filter(s => s.status === 'in_progress');
+  if (activeSessions.length > 0) {
+    return res.status(409).json({
+      success: false,
+      error: `Cannot clear questions while ${activeSessions.length} student(s) have an exam in progress.`
+    });
+  }
+
   if (topic) {
     db.clearQuestionsForTopic(exam.id, topic);
   } else {
