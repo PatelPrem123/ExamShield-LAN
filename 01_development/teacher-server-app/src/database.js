@@ -86,6 +86,7 @@ function initDb() {
   safeAddColumn('exams', "per_question_time_enabled INTEGER DEFAULT 0");
   safeAddColumn('exams', "per_question_time_seconds INTEGER DEFAULT 60");
   safeAddColumn('exams', "competitive_mode_enabled INTEGER DEFAULT 0");
+  safeAddColumn('exams', "practice_mode_enabled INTEGER DEFAULT 0");
   safeAddColumn('student_sessions', "correct_count INTEGER DEFAULT 0");
   safeAddColumn('student_sessions', "wrong_count INTEGER DEFAULT 0");
   safeAddColumn('student_sessions', "unattempted_count INTEGER DEFAULT 0");

@@ -121,13 +121,19 @@ router.post('/exam/config', requireAdminAuth, asyncHandler(async (req, res) => {
     questions_per_topic,
     per_question_time_enabled,
     per_question_time_seconds,
-    competitive_mode_enabled
+    competitive_mode_enabled,
+    practice_mode_enabled
   } = req.body;
 
   const isCompetitive = competitive_mode_enabled === true ||
                         competitive_mode_enabled === 1 ||
                         competitive_mode_enabled === '1' ||
                         competitive_mode_enabled === 'true';
+
+  const isPractice = practice_mode_enabled === true ||
+                     practice_mode_enabled === 1 ||
+                     practice_mode_enabled === '1' ||
+                     practice_mode_enabled === 'true';
 
   let isPerQ = per_question_time_enabled === true ||
                per_question_time_enabled === 1 ||
@@ -148,6 +154,10 @@ router.post('/exam/config', requireAdminAuth, asyncHandler(async (req, res) => {
     per_question_time_seconds: parseInt(per_question_time_seconds, 10) || 60,
     competitive_mode_enabled: isCompetitive
   });
+  const activeEx = db.getActiveExam();
+  if (activeEx) {
+    db.db.prepare('UPDATE exams SET practice_mode_enabled = ? WHERE id = ?').run(isPractice ? 1 : 0, activeEx.id);
+  }
 
   const io = req.app.get('io');
   if (io) {

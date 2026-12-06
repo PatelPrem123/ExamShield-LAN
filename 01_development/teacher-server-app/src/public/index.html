@@ -1779,6 +1779,10 @@
 
       showFrozenOverlay(reason, timestamp);
 
+      if (typeof examConfig !== 'undefined' && examConfig && examConfig.practice_mode_enabled) {
+        return; // Practice / Self-Paced Mode: no proctoring freeze
+      }
+
       // Emit to server to trigger teacher red alert & freeze session in DB
       socket.emit('focus_lost', {
         sessionId: currentSession.id,
