@@ -122,13 +122,16 @@ function setupProctoringSocket(io) {
     socket.on('heartbeat', ({ sessionId, remainingSeconds, currentQuestionId, studentToken }) => {
       const session = verifyStudentSocket(socket, sessionId, studentToken);
       if (!session || session.status === 'submitted') return;
-      db.updateHeartbeat(sessionId, remainingSeconds);
+      const exam = db.getExamById(session.exam_id) || db.getActiveExam();
+      const maxAllowedSec = ((exam ? Number(exam.duration_minutes || 60) : 60) * 60) + 3600;
+      const safeRemaining = Math.max(0, Math.min(Number(remainingSeconds) || 0, maxAllowedSec));
+      db.updateHeartbeat(sessionId, safeRemaining);
       if (currentQuestionId !== undefined && currentQuestionId !== null) {
         db.updateStudentCurrentQuestion(sessionId, currentQuestionId);
       }
       io.to('teacher').emit('student_heartbeat_update', {
         sessionId,
-        remainingSeconds,
+        remainingSeconds: safeRemaining,
         currentQuestionId: (currentQuestionId !== undefined && currentQuestionId !== null) ? Number(currentQuestionId) : undefined
       });
     });

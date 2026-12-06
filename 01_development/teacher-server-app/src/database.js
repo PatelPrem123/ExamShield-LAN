@@ -783,6 +783,10 @@ async function backupDatabase(targetPath) {
 function restoreDatabase(sourcePath) {
   const tempDb = new Database(sourcePath, { readonly: true });
   try {
+    const integrity = tempDb.pragma('integrity_check');
+    if (!integrity || !integrity[0] || integrity[0].integrity_check !== 'ok') {
+      throw new Error('Invalid ExamShield backup: SQLite integrity_check failed.');
+    }
     const tables = tempDb.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t => t.name);
     const required = ['exams', 'questions', 'student_sessions'];
     const missing = required.filter(r => !tables.includes(r));
@@ -798,19 +802,39 @@ function restoreDatabase(sourcePath) {
   } catch {}
   db.close();
 
+  const preRestoreBak = dbPath + '.pre_restore.bak';
+  if (fs.existsSync(dbPath)) {
+    fs.copyFileSync(dbPath, preRestoreBak);
+  }
+
   const walPath = dbPath + '-wal';
   const shmPath = dbPath + '-shm';
   if (fs.existsSync(walPath)) try { fs.unlinkSync(walPath); } catch {}
   if (fs.existsSync(shmPath)) try { fs.unlinkSync(shmPath); } catch {}
 
-  fs.copyFileSync(sourcePath, dbPath);
-
-  db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('busy_timeout = 5000');
-  db.pragma('synchronous = NORMAL');
-  initDb();
-  return true;
+  try {
+    fs.copyFileSync(sourcePath, dbPath);
+    db = new Database(dbPath);
+    db.pragma('journal_mode = WAL');
+    db.pragma('busy_timeout = 5000');
+    db.pragma('synchronous = NORMAL');
+    initDb();
+    if (fs.existsSync(preRestoreBak)) try { fs.unlinkSync(preRestoreBak); } catch {}
+    return true;
+  } catch (err) {
+    if (fs.existsSync(preRestoreBak)) {
+      try {
+        if (db && db.open) db.close();
+      } catch {}
+      fs.copyFileSync(preRestoreBak, dbPath);
+      db = new Database(dbPath);
+      db.pragma('journal_mode = WAL');
+      db.pragma('busy_timeout = 5000');
+      db.pragma('synchronous = NORMAL');
+      initDb();
+    }
+    throw err;
+  }
 }
 
 function updateStudentCurrentQuestion(sessionId, questionId) {
