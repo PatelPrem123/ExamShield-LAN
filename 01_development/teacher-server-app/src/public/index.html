@@ -1822,6 +1822,37 @@
       }
     });
 
+    socket.on('teacher_broadcast', (data) => {
+      if (!data || !data.message) return;
+      let banner = document.getElementById('teacherBroadcastBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'teacherBroadcastBanner';
+        banner.className = 'fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-lg w-[92%] bg-indigo-600 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 text-xs sm:text-sm font-bold';
+        document.body.appendChild(banner);
+      }
+      banner.innerHTML = '';
+      const span = document.createElement('span');
+      span.textContent = `📢 ${data.message}`;
+      const btn = document.createElement('button');
+      btn.textContent = '✕';
+      btn.className = 'shrink-0 opacity-80 hover:opacity-100 cursor-pointer';
+      btn.onclick = () => banner.remove();
+      banner.appendChild(span);
+      banner.appendChild(btn);
+    });
+
+    socket.on('time_extended', (data) => {
+      if (!data) return;
+      if (typeof data.newRemaining === 'number' && typeof remainingSeconds !== 'undefined') {
+        remainingSeconds = data.newRemaining;
+        if (typeof updateTimerDisplay === 'function') updateTimerDisplay();
+      }
+      if (typeof showToast === 'function') {
+        showToast(`⏱ Teacher granted +${Math.round((data.extraSeconds || 300) / 60)} min extra time!`);
+      }
+    });
+
     socket.on('force_submitted', (data) => {
       if (data && (data.violations_count !== undefined || data.violations !== undefined)) {
         window.violationCount = Math.max(window.violationCount || 0, Number(data.violations_count ?? data.violations));

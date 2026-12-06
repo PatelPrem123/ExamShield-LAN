@@ -920,4 +920,54 @@ router.post('/teacher/exam/set-waiting', requireAdminAuth, asyncHandler(async (r
   });
 }));
 
+// Broadcast live announcement to all students or a specific batch
+router.post('/teacher/broadcast', requireAdminAuth, asyncHandler(async (req, res) => {
+  const message = String(req.body.message || '').trim().substring(0, 300);
+  if (!message) {
+    return res.status(400).json({ success: false, error: 'Broadcast message is required.' });
+  }
+  const batchCode = req.body.batch_code ? String(req.body.batch_code).trim().toUpperCase() : 'all';
+  const io = req.app.get('io');
+  if (io) {
+    const payload = { message, batchCode, timestamp: new Date().toLocaleTimeString() };
+    if (batchCode && batchCode !== 'ALL' && batchCode !== 'all') {
+      io.to(`batch_${batchCode}`).emit('teacher_broadcast', payload);
+    } else {
+      io.emit('teacher_broadcast', payload);
+    }
+  }
+  db.addAuditLog('TEACHER', 'BROADCAST', `[${batchCode}] ${message}`);
+  res.json({ success: true, message, batchCode });
+}));
+
+// Grant extra time (in seconds) to a single student or an entire batch
+router.post('/teacher/grant-time', requireAdminAuth, asyncHandler(async (req, res) => {
+  const extraSeconds = Math.max(60, Math.min(3600, Number(req.body.extra_seconds) || 300));
+  const sessionId = req.body.session_id ? Number(req.body.session_id) : null;
+  const batchCode = req.body.batch_code ? String(req.body.batch_code).trim().toUpperCase() : null;
+  const io = req.app.get('io');
+
+  if (sessionId) {
+    const session = db.getSessionById(sessionId);
+    if (!session) return res.status(404).json({ success: false, error: 'Session not found.' });
+    const newRemaining = Math.max(0, Number(session.remaining_seconds || 0) + extraSeconds);
+    db.updateHeartbeat(sessionId, newRemaining);
+    if (io) io.to(`student_${sessionId}`).emit('time_extended', { extraSeconds, newRemaining });
+    db.addAuditLog(session.student_name, 'TIME_GRANTED', `+${Math.round(extraSeconds / 60)} min`);
+    return res.json({ success: true, updated: 1, extraSeconds });
+  }
+
+  const exam = db.getActiveExam();
+  if (!exam) return res.status(404).json({ success: false, error: 'No active exam found.' });
+  const targetBatch = batchCode || db.getActiveBatchCode(exam.id);
+  const sessions = (db.getAllStudentSessions(exam.id, targetBatch) || []).filter(s => s.status === 'in_progress');
+  sessions.forEach(s => {
+    const newRemaining = Math.max(0, Number(s.remaining_seconds || 0) + extraSeconds);
+    db.updateHeartbeat(s.id, newRemaining);
+    if (io) io.to(`student_${s.id}`).emit('time_extended', { extraSeconds, newRemaining });
+  });
+  db.addAuditLog('TEACHER', 'BATCH_TIME_GRANTED', `[${targetBatch}] +${Math.round(extraSeconds / 60)} min to ${sessions.length} students`);
+  res.json({ success: true, updated: sessions.length, extraSeconds, batchCode: targetBatch });
+}));
+
 module.exports = router;

@@ -698,6 +698,14 @@ Loading history...
 
     <!-- TAB 1: LIVE EXAM MONITOR -->
     <section id="tabContent-monitor" class="space-y-6">
+      <!-- Live Broadcast & Extra Time Bar -->
+      <div class="bg-white dark:bg-slate-800 p-3.5 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <input id="broadcastMessageInput" type="text" maxlength="300" placeholder="📢 Broadcast announcement to active students..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 outline-none" />
+        <div class="flex items-center gap-2">
+          <button onclick="sendTeacherBroadcast()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shrink-0">📢 Send</button>
+          <button onclick="grantBatchExtraTime(300)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition cursor-pointer shrink-0">+5m Batch</button>
+        </div>
+      </div>
       <!-- MASTER EXAM LIFECYCLE COMMAND CENTER (Dual Theme: Light Frosted Glass / Dark Slate) -->
       <div id="examLifecycleControlCard" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-white p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-4 transition-colors duration-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2213,6 +2221,38 @@ Loading history...
 
     function closeHeatmapDrilldown() {
       document.getElementById('heatmapDrilldownModal').classList.add('hidden');
+    }
+
+    async function sendTeacherBroadcast() {
+      const input = document.getElementById('broadcastMessageInput');
+      const message = (input?.value || '').trim();
+      if (!message) return;
+      try {
+        const res = await fetch('/api/teacher/broadcast', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(typeof getAuthHeaders === 'function' ? getAuthHeaders() : {}) },
+          body: JSON.stringify({ message, batch_code: 'all' })
+        });
+        const data = await res.json();
+        if (data.success && input) {
+          input.value = '';
+          if (typeof showToast === 'function') showToast('📢 Broadcast sent to students!');
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    async function grantBatchExtraTime(extraSeconds) {
+      try {
+        const res = await fetch('/api/teacher/grant-time', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(typeof getAuthHeaders === 'function' ? getAuthHeaders() : {}) },
+          body: JSON.stringify({ extra_seconds: extraSeconds })
+        });
+        const data = await res.json();
+        if (data.success && typeof showToast === 'function') {
+          showToast(`⏱ Added +${Math.round(extraSeconds / 60)}m to ${data.updated} active students`);
+        }
+      } catch (e) { console.error(e); }
     }
     socket.on('questions_updated', () => loadSystemInfo());
     socket.on('exam_config_updated', (cfg) => {
