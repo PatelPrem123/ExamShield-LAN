@@ -276,3 +276,12 @@ Retrieves answer key, solutions, and explanations if unlocked by the instructor.
 - `force_submitted`: `{ ...scoreData, violations, violations_count }` ends student session.
 - `answer_saved_ack`: `{ questionId, success, answeredCount }` — Confirmation of atomic persistence.
 - `review_toggled_ack`: `{ questionId, marks }` — Confirmation of question bookmarking.
+
+---
+
+## 5. Live Broadcast & Extra Time Endpoints (v2.5.16+)
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/teacher/broadcast` | Broadcast live announcement (`message`, `batch_code`) via `teacher_broadcast` socket event. |
+| `POST` | `/api/teacher/grant-time` | Grant extra seconds (`extra_seconds`) to a `session_id` or active `batch_code` via `time_extended` socket event. |

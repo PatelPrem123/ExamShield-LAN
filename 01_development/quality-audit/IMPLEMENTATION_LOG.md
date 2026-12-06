@@ -376,3 +376,21 @@ All changes were performed under the **Execution Contract** (safe, reversible, l
 ### C. Verification Evidence
 - `01_development/teacher-server-app`: `node unitTests.js` passed 22/22 tests in 1.73s.
 - `.\build.ps1`: Completed in 22.15s, generated clean distribution ZIP and Setup Installer.
+
+---
+
+## 10. Security Hardening, Proctoring Controls & Performance Upgrades (06 December 2026)
+
+### A. New Features & Controls
+- **Live Broadcast & Extra Time Grant:** Added `POST /api/teacher/broadcast` and `POST /api/teacher/grant-time` in `teacherRoutes.js` with UI controls in `teacher-ui/index.html` and live banner/timer handlers in `public/index.html`.
+- **Practice / Self-Paced Mode:** Added `practice_mode_enabled` column in `database.js`, toggle in `teacher-ui/index.html`, and `focus_lost` freeze bypass in `public/index.html`.
+
+### B. Security, Reliability & Performance
+- **Strict Socket Auth & Electron Isolation:** Enforced `verifyStudentSocket()` on all student socket events; disabled `nodeIntegration` and added `preload.js` + offline `connect.html` in `student-client-app`.
+- **Server Hardening:** Removed hardcoded `admin123` fallback in `auth.js`, added 200KB `express.json` limit on `/api/student`, clamped `heartbeat` `remainingSeconds`, locked mid-exam question clearing (`409 Conflict`), and added atomic `.pre_restore.bak` rollback in `restoreDatabase()`.
+- **2.5s Batched Telemetry:** Buffered `heartbeat` and `question_view` SQLite writes in `proctoringSocket.js` into 2.5s transactions.
+- **Cleanup:** Removed redundant `01_development/scripts/build-distribution.ps1`.
+
+### C. Verification
+- `npm run test:all` (all 7 suites): **100% PASSED** (0 failures).
+- `node 01_development/scratch/cdp_full_audit.js`: **0 exceptions, 0 console errors**.
