@@ -1447,13 +1447,24 @@ Loading history...
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time accuracy, active student positions, and misconception traps across the active exam.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <select id="heatmapBatchFilter" onchange="loadLiveHeatmap()" class="pl-3.5 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none min-w-[135px]">
-            <option value="all">All Batches</option>
-          </select>
-          <button onclick="loadLiveHeatmap()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+          <!-- Batch Filter Pill (Modern Custom Dropdown) -->
+          <div class="relative modern-dropdown" id="heatmapBatchFilterContainer">
+            <button type="button" id="heatmapBatchFilterBtn" onclick="toggleModernDropdown('heatmapBatchFilter')" class="h-9 flex items-center gap-2 bg-slate-100 dark:bg-slate-700/80 hover:bg-slate-200 dark:hover:bg-slate-600 px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 transition cursor-pointer select-none">
+              <svg class="w-3.5 h-3.5 text-indigo-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">Filter Batch:</span>
+              <span id="heatmapBatchFilterSelected" class="text-xs font-bold text-slate-800 dark:text-white truncate max-w-[140px]">All Batches</span>
+              <span id="heatmapBatchFilterActiveBadge" class="hidden text-[10px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">Active</span>
+              <svg id="heatmapBatchFilterChevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200 shrink-0 ml-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="heatmapBatchFilterMenu" class="modern-dropdown-menu hidden absolute right-0 top-full mt-1.5 min-w-[220px] max-h-64 overflow-y-auto bg-white/95 dark:bg-slate-800/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-1.5 space-y-0.5"></div>
+            <select id="heatmapBatchFilter" onchange="loadLiveHeatmap()" class="hidden">
+              <option value="all">All Batches</option>
+            </select>
+          </div>
+          <button onclick="loadLiveHeatmap()" class="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <span>↻ Refresh</span>
           </button>
-          <button onclick="exportHeatmapCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+          <button onclick="exportHeatmapCsv()" class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <span>⬇ Export CSV</span>
           </button>
         </div>
@@ -2047,6 +2058,30 @@ Loading history...
       heatmapRefreshTimer = setTimeout(() => { loadLiveHeatmap(); }, 600);
     }
 
+    function selectHeatmapBatch(code, isActive) {
+      const sel = document.getElementById('heatmapBatchFilter');
+      const label = document.getElementById('heatmapBatchFilterSelected');
+      const badge = document.getElementById('heatmapBatchFilterActiveBadge');
+      if (sel) sel.value = code;
+      if (label) label.textContent = code === 'all' ? 'All Batches' : code;
+      if (badge) badge.classList.toggle('hidden', !isActive);
+      if (typeof toggleModernDropdown === 'function') toggleModernDropdown('heatmapBatchFilter', false);
+      loadLiveHeatmap();
+    }
+
+    function renderHeatmapBatchMenu(batches, selectedCode) {
+      const menu = document.getElementById('heatmapBatchFilterMenu');
+      if (!menu) return;
+      const items = [{ batch_code: 'all', is_active: false }, ...batches];
+      menu.innerHTML = items.map(b => {
+        const isSel = b.batch_code === selectedCode;
+        const label = b.batch_code === 'all' ? 'All Batches' : escapeHtml(b.batch_code);
+        const activeTag = b.is_active ? '<span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 ml-1.5">Active</span>' : '';
+        const check = isSel ? '<svg class="w-4 h-4 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' : '';
+        return `<button type="button" onclick="selectHeatmapBatch('${escapeHtml(b.batch_code)}', ${!!b.is_active})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${isSel ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60'}"><span>${label}${activeTag}</span>${check}</button>`;
+      }).join('');
+    }
+
     async function loadLiveHeatmap() {
       const grid = document.getElementById('heatmapGrid');
       if (!grid) return;
@@ -2062,10 +2097,11 @@ Loading history...
             const bRes = await fetch('/api/teacher/batches', { headers });
             const bData = await bRes.json();
             if (bData.success && Array.isArray(bData.batches)) {
-              const cur = batchSel.value;
+              const cur = batchSel.value || 'all';
               batchSel.innerHTML = '<option value="all">All Batches</option>' +
                 bData.batches.map(b => `<option value="${escapeHtml(b.batch_code)}">${escapeHtml(b.batch_code)}${b.is_active ? ' (Active)' : ''}</option>`).join('');
-              if (cur) batchSel.value = cur;
+              batchSel.value = cur;
+              renderHeatmapBatchMenu(bData.batches, cur);
             }
           } catch (_) {}
         }
