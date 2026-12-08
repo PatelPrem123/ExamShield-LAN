@@ -2053,8 +2053,25 @@ Loading history...
       const batch = (document.getElementById('heatmapBatchFilter')?.value || 'all');
       try {
         const t = typeof getAdminToken === 'function' ? getAdminToken() : (sessionStorage.getItem('examshield_admin_token') || '');
+        const headers = t ? { 'x-admin-token': t } : {};
+
+        // Populate batch filter dropdown if only default option exists
+        const batchSel = document.getElementById('heatmapBatchFilter');
+        if (batchSel && batchSel.options.length <= 1) {
+          try {
+            const bRes = await fetch('/api/teacher/batches', { headers });
+            const bData = await bRes.json();
+            if (bData.success && Array.isArray(bData.batches)) {
+              const cur = batchSel.value;
+              batchSel.innerHTML = '<option value="all">All Batches</option>' +
+                bData.batches.map(b => `<option value="${escapeHtml(b.batch_code)}">${escapeHtml(b.batch_code)}${b.is_active ? ' (Active)' : ''}</option>`).join('');
+              if (cur) batchSel.value = cur;
+            }
+          } catch (_) {}
+        }
+
         const res = await fetch(`/api/teacher/analytics/heatmap?batch=${encodeURIComponent(batch)}`, {
-          headers: t ? { 'x-admin-token': t } : {}
+          headers
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
@@ -2134,7 +2151,7 @@ Loading history...
         slate: 'bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
       };
 
-      grid.innerHTML = qs.map(q => {
+      grid.innerHTML = qs.map((q, idx) => {
         const cls = colorMap[q.difficulty_color] || colorMap.slate;
         const activeBadge = q.active_stuck_count > 0
           ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-600 text-white">👁 ${q.active_stuck_count}</span>`
@@ -2142,10 +2159,11 @@ Loading history...
         return `
           <button onclick="openHeatmapDrilldown(${q.id})" class="p-3 rounded-xl border text-left transition hover:scale-[1.02] cursor-pointer ${cls}">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-black">Q${q.question_number}</span>
+              <span class="text-xs font-black">Q${idx + 1}</span>
               ${activeBadge}
             </div>
-            <div class="text-lg font-black mt-1">${q.attempted_count > 0 ? q.accuracy_rate + '%' : '—'}</div>
+            <div class="text-[10px] font-semibold opacity-75 truncate">${escapeHtml(q.topic || 'General')}</div>
+            <div class="text-lg font-black mt-0.5">${q.attempted_count > 0 ? q.accuracy_rate + '%' : '—'}</div>
             <div class="text-[10px] opacity-80 truncate">${q.attempted_count}/${q.total_students} tried${q.avg_time_seconds > 0 ? ' • ⏱ ' + q.avg_time_seconds + 's' : ''}</div>
           </button>
         `;
