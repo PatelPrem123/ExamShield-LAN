@@ -1446,14 +1446,14 @@ Loading history...
           </h2>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time accuracy, active student positions, and misconception traps across the active exam.</p>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="heatmapBatchFilter" onchange="loadLiveHeatmap()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <select id="heatmapBatchFilter" onchange="loadLiveHeatmap()" class="pl-3.5 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none min-w-[135px]">
             <option value="all">All Batches</option>
           </select>
-          <button onclick="loadLiveHeatmap()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5">
+          <button onclick="loadLiveHeatmap()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <span>↻ Refresh</span>
           </button>
-          <button onclick="exportHeatmapCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5">
+          <button onclick="exportHeatmapCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
             <span>⬇ Export CSV</span>
           </button>
         </div>
@@ -2052,8 +2052,9 @@ Loading history...
       if (!grid) return;
       const batch = (document.getElementById('heatmapBatchFilter')?.value || 'all');
       try {
+        const t = typeof getAdminToken === 'function' ? getAdminToken() : (sessionStorage.getItem('examshield_admin_token') || '');
         const res = await fetch(`/api/teacher/analytics/heatmap?batch=${encodeURIComponent(batch)}`, {
-          headers: typeof getAuthHeaders === 'function' ? getAuthHeaders() : {}
+          headers: t ? { 'x-admin-token': t } : {}
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
@@ -2238,9 +2239,10 @@ Loading history...
       const message = (input?.value || '').trim();
       if (!message) return;
       try {
+        const t = typeof getAdminToken === 'function' ? getAdminToken() : (sessionStorage.getItem('examshield_admin_token') || '');
         const res = await fetch('/api/teacher/broadcast', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(typeof getAuthHeaders === 'function' ? getAuthHeaders() : {}) },
+          headers: { 'Content-Type': 'application/json', ...(t ? { 'x-admin-token': t } : {}) },
           body: JSON.stringify({ message, batch_code: 'all' })
         });
         const data = await res.json();
@@ -2253,9 +2255,10 @@ Loading history...
 
     async function grantBatchExtraTime(extraSeconds) {
       try {
+        const t = typeof getAdminToken === 'function' ? getAdminToken() : (sessionStorage.getItem('examshield_admin_token') || '');
         const res = await fetch('/api/teacher/grant-time', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(typeof getAuthHeaders === 'function' ? getAuthHeaders() : {}) },
+          headers: { 'Content-Type': 'application/json', ...(t ? { 'x-admin-token': t } : {}) },
           body: JSON.stringify({ extra_seconds: extraSeconds })
         });
         const data = await res.json();
