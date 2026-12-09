@@ -32,7 +32,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "electron": "^44.7.0",
+    "electron": "^45.6.2",
     "electron-builder": "^26.15.3"
   },
   "build": {
