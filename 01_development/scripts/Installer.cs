@@ -317,7 +317,12 @@ namespace ExamShieldSetup
 
                         if (string.IsNullOrEmpty(relative)) continue;
 
-                        string destFile = Path.Combine(targetDir, relative.Replace('/', Path.DirectorySeparatorChar));
+                        string destDirFull = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                        string destFile = Path.GetFullPath(Path.Combine(targetDir, relative.Replace('/', Path.DirectorySeparatorChar)));
+                        if (!destFile.StartsWith(destDirFull, StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new IOException("Blocked Zip Slip entry outside target directory: " + entry.FullName);
+                        }
 
                         if (string.IsNullOrEmpty(entry.Name))
                         {

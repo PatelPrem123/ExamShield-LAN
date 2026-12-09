@@ -8,6 +8,16 @@ const { Document, Packer, Paragraph, TextRun, ImageRun, AlignmentType } = requir
  * @param {string} topicName - Selected topic or 'All Topics'
  * @returns {Promise<Buffer>} - Buffer containing the generated .docx file
  */
+function stripHtmlSafe(html) {
+  let s = String(html || '');
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(/<[^<>]{0,500}>/g, '');
+  } while (s !== prev);
+  return s.replace(/[<>]/g, '').trim();
+}
+
 async function exportQuestionsToDocx(questions, topicName = 'All Topics') {
   const children = [];
 
@@ -43,7 +53,7 @@ async function exportQuestionsToDocx(questions, topicName = 'All Topics') {
   questions.forEach((q, idx) => {
     const qNum = idx + 1;
     const qTopic = q.topic || topicName || 'General';
-    const qText = q.question_text || (q.question_html ? q.question_html.replace(/<[^>]+>/g, '').trim() : `Question ${qNum}`);
+    const qText = q.question_text || (q.question_html ? stripHtmlSafe(q.question_html) : `Question ${qNum}`);
 
     // Question Prompt
     children.push(
@@ -105,7 +115,7 @@ async function exportQuestionsToDocx(questions, topicName = 'All Topics') {
       } else if (opt && opt.text) {
         text = opt.text;
       } else if (opt && opt.html) {
-        text = opt.html.replace(/<[^>]+>/g, '').trim();
+        text = stripHtmlSafe(opt.html);
       }
 
       children.push(

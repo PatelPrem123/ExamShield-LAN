@@ -77,9 +77,15 @@ router.post('/student/register', asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, error: 'Student name is required.' });
   }
 
-  // Comprehensive Sanitization: Strip HTML tags to eliminate Stored XSS
-  const cleanName = student_name
-    .replace(/<[^>]*>/g, '')
+  // Comprehensive Sanitization: Iteratively strip HTML tags and angle brackets to eliminate Stored XSS
+  let cleanName = student_name.substring(0, 200);
+  let prevName;
+  do {
+    prevName = cleanName;
+    cleanName = cleanName.replace(/<[^<>]{0,200}>/g, '');
+  } while (cleanName !== prevName);
+  cleanName = cleanName
+    .replace(/[<>]/g, '')
     .replace(/[\r\n\t]/g, ' ')
     .trim()
     .substring(0, 100);

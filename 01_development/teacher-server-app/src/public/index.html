@@ -19,22 +19,7 @@
   <link rel="icon" type="image/png" href="/logo.png">
   <script src="/socket.io/socket.io.js"></script>
   <link rel="stylesheet" href="/styles.css">
-  <!-- Tailwind CSS CDN (with clean console filter) -->
-  <script>
-    (function(){
-      const _origWarn = console.warn;
-      console.warn = function(...args) {
-        if (args[0] && typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
-        _origWarn.apply(console, args);
-      };
-    })();
-  </script>
   <script src="/tailwind.cdn.js"></script>
-  <script>
-    if (!window.tailwind) {
-      document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
-    }
-  </script>
   <script>
     tailwind.config = {
       darkMode: 'class',

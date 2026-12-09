@@ -7,22 +7,7 @@
   <link rel="icon" type="image/png" href="/admin/logo.png">
   <script src="/socket.io/socket.io.js"></script>
   <link rel="stylesheet" href="/admin/styles.css">
-  <!-- Tailwind CSS CDN (with clean console filter) -->
-  <script>
-    (function(){
-      const _origWarn = console.warn;
-      console.warn = function(...args) {
-        if (args[0] && typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
-        _origWarn.apply(console, args);
-      };
-    })();
-  </script>
   <script src="/tailwind.cdn.js"></script>
-  <script>
-    if (!window.tailwind) {
-      document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
-    }
-  </script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -3379,7 +3364,10 @@ Loading history...
       }
 
       toast.className = `fixed bottom-6 right-6 z-50 ${bgClasses} backdrop-blur-md font-bold text-xs px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 border transition-all transform duration-300 translate-y-4 opacity-0 pointer-events-none`;
-      toast.innerHTML = `${iconSvg}<span>${msg}</span>`;
+      toast.innerHTML = iconSvg;
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = msg;
+      toast.appendChild(msgSpan);
       document.body.appendChild(toast);
       requestAnimationFrame(() => {
         toast.classList.remove('translate-y-4', 'opacity-0');
@@ -4818,7 +4806,7 @@ Loading history...
         const cleanLabel = opt.text.replace(/\(Active\)/i, '').trim();
 
         return `
-          <div onclick="selectModernDropdownOption('${selectId}', '${opt.value.replace(/'/g, "\\'")}')"
+          <div data-val="${escapeHtml(opt.value)}" onclick="selectModernDropdownOption('${escapeHtml(selectId)}', this.dataset.val)"
             class="group flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               isSelected 
                 ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80' 

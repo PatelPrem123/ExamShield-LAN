@@ -73,6 +73,21 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use('/admin', express.static(path.join(__dirname, 'teacher-ui')));
 app.use('/', express.static(path.join(__dirname, 'public')));
 
+// 5. General API Rate Limiter (CodeQL Missing Rate Limiting defense: 600 req/min per IP)
+const apiRateMap = new Map();
+const apiRateTimer = setInterval(() => apiRateMap.clear(), 60 * 1000);
+if (apiRateTimer.unref) apiRateTimer.unref();
+
+app.use('/api', (req, res, next) => {
+  const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+  const count = (apiRateMap.get(ip) || 0) + 1;
+  apiRateMap.set(ip, count);
+  if (count > 600) {
+    return res.status(429).json({ success: false, error: 'Too many requests. Please slow down.' });
+  }
+  next();
+});
+
 // ----------------------------------------------------------------------------
 // MODULAR REST API ROUTES
 // ----------------------------------------------------------------------------

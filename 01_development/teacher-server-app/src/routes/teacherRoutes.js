@@ -195,7 +195,8 @@ router.post('/upload/docx', requireAdminAuth, upload.array('files', 10), asyncHa
     }
   }
 
-  db.addAuditLog('Teacher', 'UPLOAD_DOCX', `Uploaded ${totalImported} questions across ${req.files.length} file(s)`);
+  const fileCount = Array.isArray(req.files) ? req.files.length : 0;
+  db.addAuditLog('Teacher', 'UPLOAD_DOCX', `Uploaded ${totalImported} questions across ${fileCount} file(s)`);
 
   const io = req.app.get('io');
   if (io) {
