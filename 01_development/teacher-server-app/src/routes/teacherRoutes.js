@@ -354,6 +354,176 @@ router.post('/teacher/questions/create', requireAdminAuth, asyncHandler(async (r
   });
 }));
 
+router.put('/teacher/questions/:id', requireAdminAuth, asyncHandler(async (req, res) => {
+  const exam = db.getActiveExam();
+  const qId = parseInt(req.params.id, 10);
+  if (!Number.isFinite(qId)) {
+    return res.status(400).json({ success: false, error: 'Invalid question ID.' });
+  }
+
+  const activeSessions = (db.getAllStudentSessions(exam.id, 'all') || []).filter(s => s.status === 'in_progress');
+  if (activeSessions.length > 0) {
+    return res.status(409).json({
+      success: false,
+      error: `Cannot edit questions while ${activeSessions.length} student(s) have an exam in progress.`
+    });
+  }
+
+  const existing = db.getQuestionById(qId);
+  if (!existing || existing.exam_id !== exam.id) {
+    return res.status(404).json({ success: false, error: 'Question not found.' });
+  }
+
+  const { topic, question_text, image_base64, options, correct_keys, is_multiple_choice } = req.body;
+  if (!topic || !topic.trim()) {
+    return res.status(400).json({ success: false, error: 'Topic is required.' });
+  }
+  if (!question_text || !question_text.trim()) {
+    return res.status(400).json({ success: false, error: 'Question text is required.' });
+  }
+  if (!Array.isArray(options) || options.length < 2) {
+    return res.status(400).json({ success: false, error: 'At least 2 options are required.' });
+  }
+  if (!Array.isArray(correct_keys) || correct_keys.length === 0) {
+    return res.status(400).json({ success: false, error: 'Please select at least one correct answer.' });
+  }
+
+  const cleanTopic = topic.trim();
+  const cleanText = question_text.trim();
+  const escapeHtml = (str) => {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+
+  const formattedOptions = options.map((opt, idx) => {
+    const letter = (opt && opt.letter) ? opt.letter : String.fromCharCode(65 + idx);
+    const text = typeof opt === 'string' ? opt.trim() : (opt && opt.text ? opt.text.trim() : '');
+    const key = `opt_${idx}`;
+    let optHtml = `<p>${escapeHtml(text)}</p>`;
+    if (opt && opt.image_base64 && typeof opt.image_base64 === 'string' && opt.image_base64.startsWith('data:image/')) {
+      optHtml += `<p><img src="${opt.image_base64}" class="max-h-36 max-w-full rounded-lg border border-slate-200 dark:border-slate-700 my-1.5" alt="Option ${letter} Diagram" /></p>`;
+    }
+    return {
+      key,
+      letter,
+      text,
+      html: optHtml,
+      image_base64: (opt && opt.image_base64) ? opt.image_base64 : null
+    };
+  });
+
+  let questionHtml = `<p>${escapeHtml(cleanText)}</p>`;
+  if (image_base64 && typeof image_base64 === 'string' && image_base64.startsWith('data:image/')) {
+    questionHtml += `<p><img src="${image_base64}" class="max-w-full h-auto rounded-lg border border-slate-200 dark:border-slate-700 my-2" alt="Question Diagram" /></p>`;
+  }
+
+  const mappedCorrectKeys = [];
+  const mappedCorrectAnswers = [];
+  correct_keys.forEach(k => {
+    const target = String(k).toUpperCase();
+    const found = formattedOptions.find(o => o.key === k || o.letter.toUpperCase() === target);
+    if (found) {
+      if (!mappedCorrectKeys.includes(found.key)) mappedCorrectKeys.push(found.key);
+      if (!mappedCorrectAnswers.includes(found.letter)) mappedCorrectAnswers.push(found.letter);
+    }
+  });
+
+  if (mappedCorrectKeys.length === 0) {
+    return res.status(400).json({ success: false, error: 'Invalid correct answer selection.' });
+  }
+
+  const isMulti = !!is_multiple_choice || mappedCorrectKeys.length > 1;
+  db.updateQuestion(qId, {
+    topic: cleanTopic,
+    question_text: cleanText,
+    question_html: questionHtml,
+    options_json: JSON.stringify(formattedOptions),
+    correct_answers_json: JSON.stringify(mappedCorrectKeys),
+    is_multiple_choice: isMulti
+  });
+
+  db.addAuditLog('Teacher', 'EDIT_QUESTION', `Updated question #${qId} in topic "${cleanTopic}"`);
+  const topicsSummary = db.getTopicsSummary(exam.id);
+  const io = req.app.get('io');
+  if (io) {
+    io.to('teacher').emit('questions_updated', { topics: topicsSummary });
+  }
+
+  res.json({ success: true, message: 'Question updated successfully!', topics_summary: topicsSummary });
+}));
+
+router.delete('/teacher/questions/:id', requireAdminAuth, asyncHandler(async (req, res) => {
+  const exam = db.getActiveExam();
+  const qId = parseInt(req.params.id, 10);
+  if (!Number.isFinite(qId)) {
+    return res.status(400).json({ success: false, error: 'Invalid question ID.' });
+  }
+
+  const activeSessions = (db.getAllStudentSessions(exam.id, 'all') || []).filter(s => s.status === 'in_progress');
+  if (activeSessions.length > 0) {
+    return res.status(409).json({
+      success: false,
+      error: `Cannot delete questions while ${activeSessions.length} student(s) have an exam in progress.`
+    });
+  }
+
+  const existing = db.getQuestionById(qId);
+  if (!existing || existing.exam_id !== exam.id) {
+    return res.status(404).json({ success: false, error: 'Question not found.' });
+  }
+
+  db.deleteQuestionById(qId);
+  db.addAuditLog('Teacher', 'DELETE_QUESTION', `Deleted question #${qId} from topic "${existing.topic}"`);
+
+  const topicsSummary = db.getTopicsSummary(exam.id);
+  const io = req.app.get('io');
+  if (io) {
+    io.to('teacher').emit('questions_updated', { topics: topicsSummary });
+  }
+
+  res.json({ success: true, message: 'Question deleted successfully!', topics_summary: topicsSummary });
+}));
+
+router.put('/teacher/topics/rename', requireAdminAuth, asyncHandler(async (req, res) => {
+  const exam = db.getActiveExam();
+  const oldTopic = (req.body.old_topic || '').trim();
+  const newTopic = (req.body.new_topic || '').trim();
+
+  if (!oldTopic || !newTopic) {
+    return res.status(400).json({ success: false, error: 'Both old_topic and new_topic are required.' });
+  }
+  if (oldTopic === newTopic) {
+    return res.status(400).json({ success: false, error: 'New topic name must be different.' });
+  }
+
+  const activeSessions = (db.getAllStudentSessions(exam.id, 'all') || []).filter(s => s.status === 'in_progress');
+  if (activeSessions.length > 0) {
+    return res.status(409).json({
+      success: false,
+      error: `Cannot rename question bank while ${activeSessions.length} student(s) have an exam in progress.`
+    });
+  }
+
+  const result = db.renameTopic(exam.id, oldTopic, newTopic);
+  if (!result || result.changes === 0) {
+    return res.status(404).json({ success: false, error: 'Question bank topic not found.' });
+  }
+
+  db.addAuditLog('Teacher', 'RENAME_TOPIC', `Renamed question bank "${oldTopic}" -> "${newTopic}" (${result.changes} questions)`);
+  const topicsSummary = db.getTopicsSummary(exam.id);
+  const io = req.app.get('io');
+  if (io) {
+    io.to('teacher').emit('questions_updated', { topics: topicsSummary });
+  }
+
+  res.json({ success: true, renamed_count: result.changes, topics_summary: topicsSummary });
+}));
+
 router.get('/teacher/questions/export-docx', requireAdminAuth, asyncHandler(async (req, res) => {
   const exam = db.getActiveExam();
   const topic = req.query.topic || 'all';

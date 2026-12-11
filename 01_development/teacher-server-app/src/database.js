@@ -208,6 +208,39 @@ function clearQuestionsForTopic(examId, topic) {
   return db.prepare('DELETE FROM questions WHERE exam_id = ? AND topic = ?').run(examId, topic);
 }
 
+function getQuestionById(id) {
+  return db.prepare('SELECT * FROM questions WHERE id = ?').get(id);
+}
+
+function updateQuestion(id, fields) {
+  return db.prepare(`
+    UPDATE questions
+    SET topic = @topic,
+        question_text = @question_text,
+        question_html = @question_html,
+        options_json = @options_json,
+        correct_answers_json = @correct_answers_json,
+        is_multiple_choice = @is_multiple_choice
+    WHERE id = @id
+  `).run({
+    id,
+    topic: fields.topic,
+    question_text: fields.question_text,
+    question_html: fields.question_html,
+    options_json: fields.options_json,
+    correct_answers_json: fields.correct_answers_json,
+    is_multiple_choice: fields.is_multiple_choice ? 1 : 0
+  });
+}
+
+function deleteQuestionById(id) {
+  return db.prepare('DELETE FROM questions WHERE id = ?').run(id);
+}
+
+function renameTopic(examId, oldTopic, newTopic) {
+  return db.prepare('UPDATE questions SET topic = ? WHERE exam_id = ? AND topic = ?').run(newTopic, examId, oldTopic);
+}
+
 function clearAllQuestions(examId) {
   return db.prepare('DELETE FROM questions WHERE exam_id = ?').run(examId);
 }
@@ -1113,6 +1146,10 @@ module.exports = {
   updateActiveExam,
   getExamById,
   clearQuestionsForTopic,
+  getQuestionById,
+  updateQuestion,
+  deleteQuestionById,
+  renameTopic,
   clearAllQuestions,
   insertQuestions,
   getQuestionsByExam,
