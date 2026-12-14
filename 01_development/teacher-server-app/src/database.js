@@ -104,6 +104,7 @@ function initDb() {
   safeAddColumn('student_sessions', "violations_json TEXT DEFAULT '[]'");
   safeAddColumn('student_sessions', "current_question_id INTEGER");
   safeAddColumn('student_sessions', "question_times_json TEXT DEFAULT '{}'");
+  safeAddColumn('student_sessions', "recovery_pin TEXT");
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS batches (
@@ -521,11 +522,11 @@ function createStudentSession(sessionData) {
     INSERT INTO student_sessions (
       id, exam_id, student_name, exam_set, assigned_questions_json,
       answers_json, marked_for_review_json, status, remaining_seconds,
-      start_time, last_heartbeat, auth_token, batch_code, is_waiting
+      start_time, last_heartbeat, auth_token, batch_code, is_waiting, recovery_pin
     ) VALUES (
       @id, @exam_id, @student_name, @exam_set, @assigned_questions_json,
       @answers_json, @marked_for_review_json, @status, @remaining_seconds,
-      @start_time, @last_heartbeat, @auth_token, @batch_code, @is_waiting
+      @start_time, @last_heartbeat, @auth_token, @batch_code, @is_waiting, @recovery_pin
     )
   `).run({
     id: sessionData.id,
@@ -541,7 +542,8 @@ function createStudentSession(sessionData) {
     last_heartbeat: nowIso,
     auth_token: authToken,
     batch_code: batchCode,
-    is_waiting: (sessionData.is_waiting !== undefined) ? (sessionData.is_waiting ? 1 : 0) : ((sessionData.status === 'waiting') ? 1 : 0)
+    is_waiting: (sessionData.is_waiting !== undefined) ? (sessionData.is_waiting ? 1 : 0) : ((sessionData.status === 'waiting') ? 1 : 0),
+    recovery_pin: sessionData.recovery_pin || null
   });
 
   return getSessionById(sessionData.id);

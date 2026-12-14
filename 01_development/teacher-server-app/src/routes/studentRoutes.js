@@ -118,6 +118,12 @@ router.post('/student/register', asyncHandler(async (req, res) => {
   // Check if session already exists for this student in the active batch
   const existing = db.findActiveSessionByName(exam.id, cleanName, activeBatch);
   if (existing) {
+    if (req.body.recovery_pin && existing.recovery_pin && String(req.body.recovery_pin).trim() !== String(existing.recovery_pin)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Invalid 6-digit Recovery PIN for this session.'
+      });
+    }
     if (existing.status === 'submitted') {
       const isAllowed = db.isReviewAllowed(existing.id);
       const scoreData = gradeSession(
@@ -243,6 +249,7 @@ router.post('/student/register', asyncHandler(async (req, res) => {
   const examSet = getRandomExamSet();
   const sessionId = 's_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
   const authToken = crypto.randomBytes(24).toString('hex');
+  const recoveryPin = String(crypto.randomInt(100000, 999999));
   const durationSeconds = (exam.duration_minutes || 60) * 60;
 
   const newSession = db.createStudentSession({
@@ -257,7 +264,8 @@ router.post('/student/register', asyncHandler(async (req, res) => {
     status: (batchExamStatus === 'not_started') ? 'waiting' : 'in_progress',
     is_waiting: (batchExamStatus === 'not_started') ? 1 : 0,
     remaining_seconds: durationSeconds,
-    auth_token: authToken
+    auth_token: authToken,
+    recovery_pin: recoveryPin
   });
 
   db.addAuditLog(cleanName, 'REGISTRATION', `Started exam in batch ${activeBatch} with ${assignedQuestions.length} randomized questions`);

@@ -15,6 +15,7 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const cors = require('cors');
+const compression = require('compression');
 const { Server } = require('socket.io');
 
 const db = require('./database');
@@ -56,8 +57,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// 2. Cross-Origin Resource Sharing
+// 2. Cross-Origin Resource Sharing & Gzip Compression
 app.use(cors());
+app.use(compression());
 
 // 3. Strict 200KB JSON Body Parser for Student Routes (VULN-06 DoS Defense against chunked bypass)
 app.use('/api/student', studentBodySizeGuard);
