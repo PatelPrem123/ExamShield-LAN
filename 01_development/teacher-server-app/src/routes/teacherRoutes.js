@@ -926,6 +926,10 @@ router.get('/history', requireAdminAuth, asyncHandler(async (req, res) => {
 // ----------------------------------------------------------------------------
 // DATABASE PORTABILITY & BACKUP / RESTORE
 // ----------------------------------------------------------------------------
+router.get('/teacher/backups/auto-status', requireAdminAuth, (req, res) => {
+  res.json({ success: true, ...db.getAutoBackupStatus() });
+});
+
 router.get('/teacher/database/backup', requireAdminAuth, asyncHandler(async (req, res) => {
   const tempBackupPath = path.join(os.tmpdir(), `examshield_backup_${Date.now()}.db`);
   await db.backupDatabase(tempBackupPath);

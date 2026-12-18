@@ -1391,6 +1391,7 @@ Loading history...
               class="h-9 px-3.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer">
               <svg class="w-4 h-4 shrink-0 text-white/90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Restore DB</span>
             </button>
+            <span id="autoBackupStatusBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Auto-Backup: Every 10m</span>
             <input type="file" id="dbRestoreInput" accept=".db" class="hidden" onchange="restoreExamDatabase(this.files[0])" />
           </div>
         </div>

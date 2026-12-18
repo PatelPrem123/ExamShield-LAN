@@ -80,6 +80,12 @@ const apiRateMap = new Map();
 const apiRateTimer = setInterval(() => apiRateMap.clear(), 60 * 1000);
 if (apiRateTimer.unref) apiRateTimer.unref();
 
+// Periodic Auto-Backup during active exams (every 10 minutes)
+const autoBackupTimer = setInterval(() => {
+  db.runAutoBackup();
+}, 10 * 60 * 1000);
+if (autoBackupTimer.unref) autoBackupTimer.unref();
+
 app.use('/api', (req, res, next) => {
   const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
   const count = (apiRateMap.get(ip) || 0) + 1;

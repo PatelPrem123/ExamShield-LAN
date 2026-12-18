@@ -1189,5 +1189,62 @@ module.exports = {
   getRecentAuditLogs,
   updateStudentCurrentQuestion,
   updateStudentQuestionTimes,
-  getLiveQuestionHeatmap
+  getLiveQuestionHeatmap,
+  runAutoBackup,
+  getAutoBackupStatus
 };
+
+async function runAutoBackup(backupDir, maxKeep = 10) {
+  try {
+    const activeCount = db.prepare("SELECT COUNT(*) AS cnt FROM student_sessions WHERE status IN ('in_progress', 'waiting')").get();
+    if (!activeCount || activeCount.cnt === 0) return null;
+
+    const targetDir = backupDir || path.join(__dirname, '..', 'backups');
+    if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    const destPath = path.join(targetDir, `auto_backup_${stamp}.db`);
+
+    await db.backup(destPath);
+
+    // Rotate old auto backups, keeping newest maxKeep
+    const files = fs.readdirSync(targetDir)
+      .filter(f => f.startsWith('auto_backup_') && f.endsWith('.db'))
+      .sort()
+      .reverse();
+    for (let i = maxKeep; i < files.length; i++) {
+      try { fs.unlinkSync(path.join(targetDir, files[i])); } catch (e) {}
+    }
+
+    addAuditLog('SYSTEM', 'AUTO_BACKUP', `Auto-backup saved: ${path.basename(destPath)} (${activeCount.cnt} active)`);
+    return destPath;
+  } catch (err) {
+    console.error('[AUTO_BACKUP] Failed:', err.message);
+    return null;
+  }
+}
+
+function getAutoBackupStatus(backupDir) {
+  const targetDir = backupDir || path.join(__dirname, '..', 'backups');
+  if (!fs.existsSync(targetDir)) {
+    return { enabled: true, interval_minutes: 10, max_keep: 10, backup_count: 0, latest_backup: null };
+  }
+  const files = fs.readdirSync(targetDir)
+    .filter(f => f.startsWith('auto_backup_') && f.endsWith('.db'))
+    .sort()
+    .reverse();
+  let latest = null;
+  if (files.length > 0) {
+    const stat = fs.statSync(path.join(targetDir, files[0]));
+    latest = { filename: files[0], timestamp: stat.mtime.toISOString(), size_bytes: stat.size };
+  }
+  return {
+    enabled: true,
+    interval_minutes: 10,
+    max_keep: 10,
+    backup_count: files.length,
+    latest_backup: latest
+  };
+}
