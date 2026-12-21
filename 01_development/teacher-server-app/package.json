@@ -12,7 +12,8 @@
     "test:acceptance": "node acceptanceTests.js",
     "test:security": "node securityTests.js",
     "test:batch": "node batchTests.js",
-    "test:all": "node unitTests.js && node tddTests.js && node integrationTests.js && node systemTests.js && node acceptanceTests.js && node securityTests.js && node batchTests.js",
+    "test:features": "node featureTests.js",
+    "test:all": "node unitTests.js && node tddTests.js && node integrationTests.js && node systemTests.js && node acceptanceTests.js && node securityTests.js && node batchTests.js && node featureTests.js",
     "electron:teacher": "electron main.js",
     "build:exe": "electron-builder --win portable"
   },
