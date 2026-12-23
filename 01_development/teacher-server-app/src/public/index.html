@@ -1153,6 +1153,7 @@
       <div>
         <h1 id="resultStatusHeading" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Examination Submitted!</h1>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Official Response Audit &amp; Instant Result Card</p>
+        <div id="resultStudentNameBadge" class="hidden inline-flex items-center gap-1.5 px-3 py-1 mt-2 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-xs font-bold text-indigo-700 dark:text-indigo-300"></div>
       </div>
 
       <!-- Animated Radial Score Meter & Number Counter (Exact Match of Image 4 & 6) -->
@@ -3050,6 +3051,16 @@
       const heading = document.getElementById('resultStatusHeading');
       if (heading) {
         heading.innerText = result.passed ? 'Examination Submitted!' : 'Examination Completed';
+      }
+      const nameBadge = document.getElementById('resultStudentNameBadge');
+      const displayName = (result && result.student_name) || (typeof studentName !== 'undefined' ? studentName : '') || '';
+      if (nameBadge) {
+        if (displayName.trim()) {
+          nameBadge.textContent = `Candidate: ${displayName.trim()}`;
+          nameBadge.classList.remove('hidden');
+        } else {
+          nameBadge.classList.add('hidden');
+        }
       }
 
       // Populate 4 Metric Cards (Total Score, Correct Answers, Time Spent, Violations)
