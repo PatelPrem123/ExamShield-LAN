@@ -489,6 +489,44 @@
       color: #ffffff;
     }
 
+    /* ============================================================
+       PRINTABLE A4 SCORECARD STYLES (100% Offline, Dark-Mode Safe)
+       ============================================================ */
+    @page {
+      size: A4 portrait;
+      margin: 14mm;
+    }
+    #printableScorecard {
+      display: none;
+    }
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#printableScorecard) {
+        display: none !important;
+      }
+      #printableScorecard {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+      }
+      .print-avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+
   </style>
 
   <!-- Immediate Anti-Inspect & DevTools Lock (Blocks F12, Shortcuts & Context Menu from first millisecond) -->
@@ -1249,6 +1287,12 @@
         </button>
         <p id="reviewStatusNotice" class="text-[11px] font-medium hidden text-center"></p>
 
+        <!-- Print / Save PDF Scorecard Button -->
+        <button id="printScorecardBtn" type="button" onclick="printStudentScorecard()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
+          <svg class="w-4 h-4 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Print / Save PDF Scorecard</span>
+        </button>
+
         <!-- Secondary Actions Grid (Replay Animation + Return to Candidate Login) -->
         <div class="grid grid-cols-2 gap-2.5 pt-1">
           <button onclick="replayConfettiAndScoreAnim()" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer">
@@ -1264,6 +1308,100 @@
 
       <div class="pt-4 border-t border-slate-100 dark:border-slate-700 text-xs text-slate-400">
         ExamShield LAN v2.5.16 • Offline Computer-Based Testing
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- DEDICATED PRINTABLE A4 SCORECARD (Visible only in @media print) -->
+  <!-- ======================================================== -->
+  <div id="printableScorecard" class="hidden" aria-hidden="true">
+    <div style="border: 2px solid #1e293b; border-radius: 10px; padding: 22px; background: #ffffff; color: #0f172a;">
+      <!-- Header -->
+      <div class="print-avoid-break" style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px;">
+        <div>
+          <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #4f46e5;">ExamShield LAN • Official Candidate Scorecard</div>
+          <h1 id="printExamTitle" style="font-size: 20px; font-weight: 900; margin: 4px 0 0 0; color: #0f172a;">Certification Exam</h1>
+        </div>
+        <div id="printPassStatus" style="padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; border: 2px solid #059669; color: #059669; background: #ecfdf5;">
+          PASSED
+        </div>
+      </div>
+
+      <!-- Candidate Metadata -->
+      <div class="print-avoid-break" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; font-size: 12px;">
+        <div><span style="color: #64748b; font-weight: 700;">Candidate Name:</span> <strong id="printStudentName" style="color: #0f172a;">--</strong></div>
+        <div><span style="color: #64748b; font-weight: 700;">Batch Code:</span> <strong id="printBatchCode" style="color: #0f172a;">--</strong></div>
+        <div><span style="color: #64748b; font-weight: 700;">Exam Set:</span> <strong id="printExamSet" style="color: #0f172a;">--</strong></div>
+        <div><span style="color: #64748b; font-weight: 700;">Submitted On:</span> <strong id="printSubmittedAt" style="color: #0f172a;">--</strong></div>
+      </div>
+
+      <!-- 4 Main Metrics -->
+      <div class="print-avoid-break" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;">
+        <div style="border: 1px solid #c7d2fe; background: #eef2ff; border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #4338ca;">Total Score</div>
+          <div id="printTotalScore" style="font-size: 18px; font-weight: 900; color: #1e1b4b; margin-top: 4px;">0 / 0</div>
+        </div>
+        <div style="border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #047857;">Percentage</div>
+          <div id="printPercentage" style="font-size: 18px; font-weight: 900; color: #064e3b; margin-top: 4px;">0%</div>
+        </div>
+        <div style="border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569;">Time Spent</div>
+          <div id="printTimeSpent" style="font-size: 18px; font-weight: 900; color: #0f172a; margin-top: 4px;">--</div>
+        </div>
+        <div style="border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 10px 12px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569;">Integrity</div>
+          <div id="printViolations" style="font-size: 15px; font-weight: 900; color: #047857; margin-top: 6px;">Clean</div>
+        </div>
+      </div>
+
+      <!-- Attempt Summary -->
+      <div class="print-avoid-break" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; text-align: center; font-size: 12px;">
+        <div style="border: 1px solid #a7f3d0; background: #f0fdf4; border-radius: 8px; padding: 8px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #15803d;">Right</div>
+          <div id="printRightCount" style="font-size: 16px; font-weight: 900; color: #166534;">0</div>
+        </div>
+        <div style="border: 1px solid #fecdd3; background: #fff1f2; border-radius: 8px; padding: 8px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #be123c;">Wrong</div>
+          <div id="printWrongCount" style="font-size: 16px; font-weight: 900; color: #9f1239;">0</div>
+        </div>
+        <div style="border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 8px;">
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569;">Skipped</div>
+          <div id="printSkippedCount" style="font-size: 16px; font-weight: 900; color: #334155;">0</div>
+        </div>
+      </div>
+
+      <div id="printCompetitiveNote" style="display: none; margin-bottom: 14px; padding: 8px 12px; border-radius: 6px; border: 1px solid #fcd34d; background: #fffbeb; font-size: 11px; font-weight: 700; color: #92400e; text-align: center;">
+        Competitive Marking Scheme Applied: +4 for Right, -1 for Wrong, 0 for Skipped
+      </div>
+
+      <!-- Topic Breakdown Table -->
+      <div class="print-avoid-break" style="margin-bottom: 16px;">
+        <h2 style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #334155; margin: 0 0 8px 0;">Topic-Wise Performance Breakdown</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr style="background: #f1f5f9; text-align: left;">
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; font-weight: 800;">Topic</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; font-weight: 800; text-align: center;">Correct / Total</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; font-weight: 800; width: 32%;">Mastery</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; font-weight: 800; text-align: right;">Accuracy</th>
+            </tr>
+          </thead>
+          <tbody id="printTopicsTbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Integrity / Violations Log -->
+      <div id="printViolationsSection" class="print-avoid-break" style="margin-bottom: 14px;">
+        <h2 style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #334155; margin: 0 0 6px 0;">Proctoring &amp; Integrity Summary</h2>
+        <div id="printViolationsBody" style="font-size: 11px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; background: #f8fafc;"></div>
+      </div>
+
+      <!-- Footer -->
+      <div style="border-top: 1px solid #cbd5e1; padding-top: 10px; display: flex; justify-content: space-between; font-size: 10px; color: #64748b;">
+        <span>ExamShield LAN v2.5.16 • 100% Offline LAN Assessment</span>
+        <span id="printGeneratedAt">Generated: --</span>
       </div>
     </div>
   </div>
@@ -3238,6 +3376,135 @@
       if (cachedReviewQuestions) {
         renderReviewQuestions(cachedReviewQuestions);
       }
+
+      // Populate dedicated printable A4 scorecard
+      populatePrintableScorecard(result);
+    }
+
+    function populatePrintableScorecard(result) {
+      if (!result) return;
+      const isCompetitive = !!result.competitive_mode;
+      const totalQ = questions.length || result.total_questions || (result.max_score ? (isCompetitive ? Math.round(result.max_score / 4) : result.max_score) : 0);
+      const rightCount = result.correct_count !== undefined ? Number(result.correct_count) : Number(result.score || 0);
+      const wrongCount = result.wrong_count !== undefined ? Number(result.wrong_count) : 0;
+      const skippedCount = result.unattempted_count !== undefined ? Number(result.unattempted_count) : Math.max(0, totalQ - (rightCount + wrongCount));
+      const computedScore = result.total_score !== undefined ? Number(result.total_score) : (result.score !== undefined ? Number(result.score) : (isCompetitive ? (rightCount * 4 - wrongCount * 1) : rightCount));
+      const maxScorePossible = result.max_score !== undefined ? Number(result.max_score) : (isCompetitive ? totalQ * 4 : totalQ);
+      const pct = result.percentage !== undefined ? Number(result.percentage) : (maxScorePossible > 0 ? Math.max(0, Math.round((computedScore / maxScorePossible) * 100)) : 0);
+
+      const candidateName = (result.student_name || (typeof studentName !== 'undefined' ? studentName : '') || 'Candidate').trim();
+      const batchCode = (result.batch_code || (typeof currentBatchCode !== 'undefined' ? currentBatchCode : '') || 'BATCH-01').trim();
+      const examTitleText = (result.exam_title || (typeof examTitle !== 'undefined' ? examTitle : '') || document.getElementById('examHeaderTitle')?.textContent || 'ExamShield LAN Examination').trim();
+      const examSetText = (result.exam_set || (currentSession && currentSession.exam_set) || 'Standard').trim();
+      const submittedAtStr = result.submitted_at ? new Date(result.submitted_at).toLocaleString() : new Date().toLocaleString();
+      const timeSpentText = document.getElementById('finalTimeDisplay')?.textContent || result.time_spent || '--';
+
+      const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setEl('printExamTitle', examTitleText);
+      setEl('printStudentName', candidateName);
+      setEl('printBatchCode', batchCode);
+      setEl('printExamSet', examSetText);
+      setEl('printSubmittedAt', submittedAtStr);
+      setEl('printTotalScore', `${computedScore} / ${maxScorePossible}`);
+      setEl('printPercentage', `${pct}%`);
+      setEl('printTimeSpent', timeSpentText);
+      setEl('printRightCount', String(rightCount));
+      setEl('printWrongCount', String(wrongCount));
+      setEl('printSkippedCount', String(skippedCount));
+      setEl('printGeneratedAt', `Printed: ${new Date().toLocaleString()}`);
+
+      const passBadge = document.getElementById('printPassStatus');
+      if (passBadge) {
+        if (result.passed) {
+          passBadge.textContent = 'PASSED';
+          passBadge.style.borderColor = '#059669';
+          passBadge.style.color = '#059669';
+          passBadge.style.background = '#ecfdf5';
+        } else {
+          passBadge.textContent = 'NEEDS IMPROVEMENT';
+          passBadge.style.borderColor = '#e11d48';
+          passBadge.style.color = '#e11d48';
+          passBadge.style.background = '#fff1f2';
+        }
+      }
+
+      const compNote = document.getElementById('printCompetitiveNote');
+      if (compNote) compNote.style.display = isCompetitive ? 'block' : 'none';
+
+      const vCount = Math.max(
+        Number(result.violations ?? result.violations_count ?? 0),
+        Number(window.violationCount || 0),
+        Array.isArray(window.violationHistory) ? window.violationHistory.length : 0
+      );
+      const printViolEl = document.getElementById('printViolations');
+      if (printViolEl) {
+        printViolEl.textContent = vCount === 0 ? '0 (Clean)' : `${vCount} Violation(s)`;
+        printViolEl.style.color = vCount === 0 ? '#047857' : '#be123c';
+      }
+
+      const tbody = document.getElementById('printTopicsTbody');
+      if (tbody) {
+        const topics = result.topic_scores && typeof result.topic_scores === 'object' ? Object.keys(result.topic_scores) : [];
+        if (topics.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; color: #64748b;">No topic breakdown available.</td></tr>';
+        } else {
+          tbody.innerHTML = topics.map(topic => {
+            const t = result.topic_scores[topic] || {};
+            const tPct = Number(t.percentage ?? 0);
+            const barColor = tPct >= 70 ? '#10b981' : (tPct >= 40 ? '#f59e0b' : '#ef4444');
+            return `
+              <tr>
+                <td style="padding: 7px 10px; border: 1px solid #cbd5e1; font-weight: 700;">${escapeHtml(topic)}</td>
+                <td style="padding: 7px 10px; border: 1px solid #cbd5e1; text-align: center;">${Number(t.score ?? 0)} / ${Number(t.total ?? 0)}</td>
+                <td style="padding: 7px 10px; border: 1px solid #cbd5e1;">
+                  <div style="width: 100%; height: 8px; background: #e2e8f0; border-radius: 9999px; overflow: hidden;">
+                    <div style="width: ${Math.max(0, Math.min(100, tPct))}%; height: 100%; background: ${barColor};"></div>
+                  </div>
+                </td>
+                <td style="padding: 7px 10px; border: 1px solid #cbd5e1; text-align: right; font-weight: 800;">${tPct}%</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      const vBody = document.getElementById('printViolationsBody');
+      if (vBody) {
+        const vHist = (Array.isArray(result.violations_history) && result.violations_history.length > 0)
+          ? result.violations_history
+          : (Array.isArray(window.violationHistory) ? window.violationHistory : []);
+        if (vCount === 0) {
+          vBody.innerHTML = '<span style="color: #047857; font-weight: 700;">100% Clean Attempt — No proctoring violations recorded.</span>';
+        } else if (vHist.length > 0) {
+          vBody.innerHTML = vHist.map(v => `
+            <div style="display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #e2e8f0;">
+              <span><strong>#${escapeHtml(String(v.index || 1))}</strong> ${escapeHtml(v.reason || 'Security Infraction')}</span>
+              <span style="color: #64748b;">${escapeHtml(v.timestamp || '')}</span>
+            </div>
+          `).join('');
+        } else {
+          vBody.innerHTML = `<span style="color: #be123c; font-weight: 700;">${vCount} security infraction(s) recorded during this session.</span>`;
+        }
+      }
+    }
+
+    function printStudentScorecard() {
+      if (lastResultData) {
+        populatePrintableScorecard(lastResultData);
+      }
+      const origTitle = document.title;
+      const safeName = ((lastResultData && lastResultData.student_name) || (typeof studentName !== 'undefined' ? studentName : '') || 'Candidate')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+      const safeBatch = ((lastResultData && lastResultData.batch_code) || 'BATCH-01')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_');
+      document.title = `Scorecard_${safeName || 'Candidate'}_${safeBatch}`;
+      const restoreTitle = () => {
+        document.title = origTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
+      window.print();
+      setTimeout(restoreTitle, 2000);
     }
 
     function updateReviewButtonUI() {
@@ -3374,6 +3641,11 @@
       isFrozen = false;
       allowReview = false;
       cachedReviewQuestions = null;
+      lastResultData = null;
+      const pTbody = document.getElementById('printTopicsTbody');
+      if (pTbody) pTbody.innerHTML = '';
+      const pVBody = document.getElementById('printViolationsBody');
+      if (pVBody) pVBody.innerHTML = '';
       document.getElementById('resultScreen').classList.add('hidden');
       document.getElementById('examInterface').classList.add('hidden');
       document.getElementById('reviewAnswersModal').classList.add('hidden');

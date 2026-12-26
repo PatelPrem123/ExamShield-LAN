@@ -130,6 +130,17 @@ async function run() {
   db.db.prepare('DELETE FROM student_sessions WHERE id = ?').run(sid);
   fs.rmSync(tmpBackupDir, { recursive: true, force: true });
 
+  // 4. Printable Student Scorecard UI & Print CSS
+  console.log('\n▶ [FEATURE SUITE 4] Printable Student Scorecard (Print / PDF)');
+  const studentHtml = fs.readFileSync(path.join(__dirname, 'src', 'public', 'index.html'), 'utf8');
+  test('Student portal includes @media print A4 layout and #printableScorecard', () => {
+    assert(studentHtml.includes('@media print'), 'Missing @media print CSS');
+    assert(studentHtml.includes('id="printableScorecard"'), 'Missing #printableScorecard container');
+    assert(studentHtml.includes('id="printScorecardBtn"'), 'Missing #printScorecardBtn button');
+    assert(studentHtml.includes('function populatePrintableScorecard('), 'Missing populatePrintableScorecard()');
+    assert(studentHtml.includes('function printStudentScorecard('), 'Missing printStudentScorecard()');
+  });
+
   console.log('\n==============================================================================');
   console.log(`  Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`);
   console.log('==============================================================================');

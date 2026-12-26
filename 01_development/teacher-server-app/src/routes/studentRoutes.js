@@ -172,6 +172,11 @@ router.post('/student/register', asyncHandler(async (req, res) => {
           competitive_mode: !!exam.competitive_mode_enabled
         }),
         topic_scores: existing.topic_scores,
+        student_name: existing.student_name,
+        batch_code: existing.batch_code || activeBatch,
+        exam_title: exam.title,
+        exam_set: existing.exam_set,
+        submitted_at: existing.submitted_at || new Date().toISOString(),
         allow_review: isAllowed,
         review_questions: isAllowed ? scoreData.review_questions : null
       };
@@ -598,6 +603,11 @@ router.post('/student/submit', asyncHandler(async (req, res) => {
       competitive_mode: scoreData.competitive_mode
     }),
     topic_scores: scoreData.topic_scores,
+    student_name: session.student_name,
+    batch_code: session.batch_code || 'BATCH-01',
+    exam_title: exam ? exam.title : 'Certification Exam',
+    exam_set: session.exam_set,
+    submitted_at: new Date().toISOString(),
     allow_review: isReviewAllowed,
     review_questions: isReviewAllowed ? scoreData.review_questions : null
   };
