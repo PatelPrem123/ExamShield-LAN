@@ -61,3 +61,7 @@ jobs:
       - name: Execute Analytics & Integrity TDD Specs
         working-directory: 01_development/teacher-server-app
         run: npm run test:tdd
+
+      - name: Execute New Components & Feature Tests
+        working-directory: 01_development/teacher-server-app
+        run: npm run test:features

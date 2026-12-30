@@ -34,7 +34,9 @@ Navigate to the "Exam Settings" tab in the Teacher Control Center:
 - Competitive Marking Mode (+4 / -1):
   * When ENABLED: +4 marks for correct answer, -1 mark penalty for wrong answer,
     0 marks for unattempted questions. Percentage is calculated out of max possible marks.
-  * When DISABLED (Standard Mode): +1 mark for correct, 0 for wrong/unattempted.
+  * When DISABLED (Standard Mode): +1 mark by default, or Custom Marks (1 / 2 / 4 / 5)
+    assigned per question, 0 for wrong/unattempted.
+  * Difficulty Tags: Tag each question as Easy, Medium, or Hard.
 - Per-Question Timer:
   * When enabled, candidates have a fixed time (e.g. 60s) per question.
   * Note: Mutually exclusive with Competitive Mode (competitive exams give students
@@ -51,8 +53,12 @@ Navigate to the "Exam Settings" tab in the Teacher Control Center:
   * Multiple Choice: Answer: A, C  (or Answer: A, C (multiple))
   * Embedded Diagrams & Images in questions or options are fully supported!
   * Explanations / Solutions are automatically excluded from student view.
-- Manual Question Creator: Add individual custom questions with embedded diagrams directly
-  from the teacher UI.
+- Manual Question Creator: Add individual custom questions with embedded diagrams,
+  custom marks (1/2/4/5), and difficulty tags (Easy/Medium/Hard) directly from the UI.
+- Edit, Delete & Rename Question Banks:
+  * In Question Bank Explorer, click "Edit" on any question to update its prompt,
+    options, correct answer(s), marks, or difficulty, or click "Delete" to remove it.
+  * Select a topic from the dropdown and click "Rename Bank" to rename the entire topic.
 - Export Question Bank: Click "Export DOCX" to download your active question bank
   as a clean, printable Word document.
 
@@ -84,8 +90,11 @@ Navigate to the "Exam Settings" tab in the Teacher Control Center:
 
 7. ANSWER KEY REVIEW & POST-EXAM RESULTS
 --------------------------------------------------------------------------------
-- Safe Scorecards: After submitting, students immediately see their Net Score,
-  Right Answers, Wrong Answers, Skipped Questions, accurate Time Spent, and Violations.
+- Safe Scorecards: After submitting, students immediately see their Candidate Name,
+  Net Score, Right Answers, Wrong Answers, Skipped Questions, accurate Time Spent,
+  Topic Breakdown, and Violations.
+- Printable A4 PDF Scorecard: Students can click "Print / Save PDF Scorecard" on the
+  result screen to print or save a clean white A4 PDF copy of their marksheet.
 - Instant Celebration: Celebratory confetti triggers automatically as soon as the
   score countup finishes, regardless of pass or fail score.
 - Answer Key Lockdown: By default, detailed question-by-question answer keys
@@ -101,7 +110,10 @@ Want to review student papers or check grades at home on your personal laptop?
 ExamShield provides seamless 1-Click Database Portability:
 
 [AT SCHOOL (TEACHER PC)]
-1. Open the Teacher Control Center.
+1. Automatic 10-Minute Live Backup: While any student exam is active, ExamShield
+   automatically saves an online SQLite snapshot every 10 minutes into "backups/"
+   (keeping the latest 10 snapshots) to protect against power cuts.
+2. Open the Teacher Control Center.
 2. In the "Results" tab or "Exam Settings" tab, click the blue "💾 Backup DB" button.
 3. A complete snapshot file (e.g. "ExamShield_Backup_2026-11-03.db") will download.
 4. Copy this file onto your USB Pen Drive.
