@@ -141,6 +141,58 @@ async function run() {
     assert(studentHtml.includes('function printStudentScorecard('), 'Missing printStudentScorecard()');
   });
 
+  // 5. Custom Marks & Difficulty Tag per Question
+  console.log('\n▶ [FEATURE SUITE 5] Custom Marks & Difficulty Tag');
+  const { gradeSession } = require('./src/examEngine');
+  const weightedTopic = `Weighted_${Date.now()}`;
+  db.insertQuestions(exam.id, [
+    {
+      topic: weightedTopic,
+      question_number: 1,
+      question_text: 'Easy 1-mark Q',
+      question_html: '<p>Easy 1-mark Q</p>',
+      options: [{ key: 'opt_0', letter: 'A', text: 'Yes' }, { key: 'opt_1', letter: 'B', text: 'No' }],
+      correct_keys: ['opt_0'],
+      correct_answers: ['A'],
+      is_multiple_choice: false,
+      marks: 1,
+      difficulty: 'Easy'
+    },
+    {
+      topic: weightedTopic,
+      question_number: 2,
+      question_text: 'Hard 4-mark Q',
+      question_html: '<p>Hard 4-mark Q</p>',
+      options: [{ key: 'opt_0', letter: 'A', text: 'Right' }, { key: 'opt_1', letter: 'B', text: 'Wrong' }],
+      correct_keys: ['opt_0'],
+      correct_answers: ['A'],
+      is_multiple_choice: false,
+      marks: 4,
+      difficulty: 'Hard'
+    }
+  ]);
+
+  const weightedRows = db.getQuestionsPreview(exam.id, weightedTopic);
+  test('insertQuestions persists custom marks and difficulty tags', () => {
+    assert.strictEqual(weightedRows.length, 2);
+    assert.strictEqual(weightedRows[0].marks, 1);
+    assert.strictEqual(weightedRows[0].difficulty, 'Easy');
+    assert.strictEqual(weightedRows[1].marks, 4);
+    assert.strictEqual(weightedRows[1].difficulty, 'Hard');
+  });
+
+  test('gradeSession computes weighted max_score and total_score in Standard Mode', () => {
+    const res = gradeSession(weightedRows, { [weightedRows[1].id]: ['opt_0'] }, 70, false);
+    assert.strictEqual(res.max_score, 5);
+    assert.strictEqual(res.total_score, 4);
+    assert.strictEqual(res.percentage, 80);
+    assert.strictEqual(res.passed, true);
+    assert.strictEqual(res.topic_scores[weightedTopic].total, 5);
+    assert.strictEqual(res.topic_scores[weightedTopic].score, 4);
+  });
+
+  db.clearQuestionsForTopic(exam.id, weightedTopic);
+
   console.log('\n==============================================================================');
   console.log(`  Total: ${passed + failed} | Passed: ${passed} | Failed: ${failed}`);
   console.log('==============================================================================');

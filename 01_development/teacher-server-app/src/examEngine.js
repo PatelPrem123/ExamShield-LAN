@@ -80,6 +80,8 @@ function generateStudentQuestionPool(allQuestions, questionsPerTopic = 0) {
       question_text: q.question_text,
       question_html: q.question_html,
       is_multiple_choice: !!q.is_multiple_choice,
+      marks: Number(q.marks) > 0 ? Number(q.marks) : 1,
+      difficulty: q.difficulty || 'Medium',
       options: mappedOptions,
       // Keep correct keys server-side for validation
       correct_keys: q.correct_keys || (typeof q.correct_answers_json === 'string' 
@@ -102,6 +104,8 @@ function sanitizeQuestionsForClient(assignedQuestions) {
     question_text: q.question_text,
     question_html: q.question_html,
     is_multiple_choice: q.is_multiple_choice,
+    marks: Number(q.marks) > 0 ? Number(q.marks) : 1,
+    difficulty: q.difficulty || 'Medium',
     options: q.options.map(opt => ({
       key: opt.key,
       display_letter: opt.display_letter,
@@ -121,12 +125,16 @@ function gradeSession(assignedQuestions, studentAnswers, passingPercentage = 70,
   let unattemptedCount = 0;
 
   let totalScore = 0;
+  let maxScore = 0;
   const isCompetitive = !!competitiveMode;
-  const maxScore = isCompetitive ? (assignedQuestions.length * 4) : assignedQuestions.length;
   const topicBreakdown = {};
 
   for (const q of assignedQuestions) {
     const topic = q.topic || 'General';
+    const qMarks = (Number(q.marks) > 0) ? Number(q.marks) : 1;
+    const stepMax = isCompetitive ? 4 : qMarks;
+    maxScore += stepMax;
+
     if (!topicBreakdown[topic]) {
       topicBreakdown[topic] = {
         score: 0,
@@ -137,7 +145,7 @@ function gradeSession(assignedQuestions, studentAnswers, passingPercentage = 70,
         unattempted: 0
       };
     }
-    topicBreakdown[topic].total += isCompetitive ? 4 : 1;
+    topicBreakdown[topic].total += stepMax;
 
     // Student selected keys for this question: e.g. ['opt_1'] or ['opt_0', 'opt_2']
     const selectedKeys = studentAnswers[q.id] || [];
@@ -153,7 +161,7 @@ function gradeSession(assignedQuestions, studentAnswers, passingPercentage = 70,
       if (isCorrect) {
         correctCount += 1;
         topicBreakdown[topic].correct += 1;
-        const pts = isCompetitive ? 4 : 1;
+        const pts = isCompetitive ? 4 : qMarks;
         totalScore += pts;
         topicBreakdown[topic].score += pts;
       } else {
@@ -183,12 +191,13 @@ function gradeSession(assignedQuestions, studentAnswers, passingPercentage = 70,
     const isCorrect = !isUnattempted && arraysEqualAsSets(selectedKeys, correctKeys);
 
     let marksAwarded = 0;
+    const qMarks = (Number(q.marks) > 0) ? Number(q.marks) : 1;
     if (isCompetitive) {
       if (isCorrect) marksAwarded = 4;
       else if (isUnattempted) marksAwarded = 0;
       else marksAwarded = -1;
     } else {
-      marksAwarded = isCorrect ? 1 : 0;
+      marksAwarded = isCorrect ? qMarks : 0;
     }
 
     return {
@@ -198,6 +207,8 @@ function gradeSession(assignedQuestions, studentAnswers, passingPercentage = 70,
       question_text: q.question_text,
       question_html: q.question_html,
       is_multiple_choice: q.is_multiple_choice,
+      marks: qMarks,
+      difficulty: q.difficulty || 'Medium',
       options: q.options,
       selected_keys: selectedKeys,
       correct_keys: correctKeys,

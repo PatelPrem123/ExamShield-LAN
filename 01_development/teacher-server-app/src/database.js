@@ -105,6 +105,8 @@ function initDb() {
   safeAddColumn('student_sessions', "current_question_id INTEGER");
   safeAddColumn('student_sessions', "question_times_json TEXT DEFAULT '{}'");
   safeAddColumn('student_sessions', "recovery_pin TEXT");
+  safeAddColumn('questions', "marks INTEGER DEFAULT 1");
+  safeAddColumn('questions', "difficulty TEXT DEFAULT 'Medium'");
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS batches (
@@ -216,6 +218,9 @@ function getQuestionById(id) {
 }
 
 function updateQuestion(id, fields) {
+  const safeMarks = Math.max(1, Math.min(100, parseInt(fields.marks, 10) || 1));
+  const allowedDiff = ['Easy', 'Medium', 'Hard'];
+  const safeDiff = allowedDiff.includes(fields.difficulty) ? fields.difficulty : 'Medium';
   return db.prepare(`
     UPDATE questions
     SET topic = @topic,
@@ -223,7 +228,9 @@ function updateQuestion(id, fields) {
         question_html = @question_html,
         options_json = @options_json,
         correct_answers_json = @correct_answers_json,
-        is_multiple_choice = @is_multiple_choice
+        is_multiple_choice = @is_multiple_choice,
+        marks = @marks,
+        difficulty = @difficulty
     WHERE id = @id
   `).run({
     id,
@@ -232,7 +239,9 @@ function updateQuestion(id, fields) {
     question_html: fields.question_html,
     options_json: fields.options_json,
     correct_answers_json: fields.correct_answers_json,
-    is_multiple_choice: fields.is_multiple_choice ? 1 : 0
+    is_multiple_choice: fields.is_multiple_choice ? 1 : 0,
+    marks: safeMarks,
+    difficulty: safeDiff
   });
 }
 
@@ -252,15 +261,18 @@ function insertQuestions(examId, questions) {
   const insertStmt = db.prepare(`
     INSERT INTO questions (
       exam_id, topic, question_number, question_text, question_html,
-      options_json, correct_answers_json, is_multiple_choice
+      options_json, correct_answers_json, is_multiple_choice, marks, difficulty
     ) VALUES (
       @exam_id, @topic, @question_number, @question_text, @question_html,
-      @options_json, @correct_answers_json, @is_multiple_choice
+      @options_json, @correct_answers_json, @is_multiple_choice, @marks, @difficulty
     )
   `);
 
+  const allowedDiff = ['Easy', 'Medium', 'Hard'];
   const insertMany = db.transaction((rows) => {
     for (const q of rows) {
+      const safeMarks = Math.max(1, Math.min(100, parseInt(q.marks, 10) || 1));
+      const safeDiff = allowedDiff.includes(q.difficulty) ? q.difficulty : 'Medium';
       insertStmt.run({
         exam_id: examId,
         topic: q.topic,
@@ -269,7 +281,9 @@ function insertQuestions(examId, questions) {
         question_html: q.question_html,
         options_json: JSON.stringify(q.options),
         correct_answers_json: JSON.stringify(q.correct_keys && q.correct_keys.length > 0 ? q.correct_keys : q.correct_answers),
-        is_multiple_choice: q.is_multiple_choice ? 1 : 0
+        is_multiple_choice: q.is_multiple_choice ? 1 : 0,
+        marks: safeMarks,
+        difficulty: safeDiff
       });
     }
   });
@@ -294,7 +308,9 @@ function getQuestionsByExam(examId) {
       options,
       correct_answers: rawAnswers,
       correct_keys: correctKeys,
-      is_multiple_choice: !!r.is_multiple_choice
+      is_multiple_choice: !!r.is_multiple_choice,
+      marks: Number(r.marks) > 0 ? Number(r.marks) : 1,
+      difficulty: r.difficulty || 'Medium'
     };
   });
 }

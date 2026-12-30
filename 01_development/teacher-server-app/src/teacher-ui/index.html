@@ -907,6 +907,27 @@ Loading history...
               </div>
             </div>
 
+            <!-- Marks & Difficulty Tag -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Marks</label>
+                <select id="manualQuestionMarksInput" class="w-full text-xs px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="1" selected>1 Mark (Standard)</option>
+                  <option value="2">2 Marks</option>
+                  <option value="4">4 Marks</option>
+                  <option value="5">5 Marks</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Difficulty</label>
+                <select id="manualQuestionDifficultyInput" class="w-full text-xs px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
+            </div>
+
             <!-- Question Text Prompt -->
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Question Prompt <span class="text-rose-500">*</span></label>
@@ -1048,9 +1069,23 @@ Loading history...
           </div>
           <input type="hidden" id="editQId" />
           <div class="space-y-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Topic / Question Bank</label>
-              <input type="text" id="editQTopic" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Topic / Question Bank</label>
+                <input type="text" id="editQTopic" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Marks</label>
+                <input type="number" min="1" max="100" id="editQMarks" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Difficulty</label>
+                <select id="editQDifficulty" class="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Question Text</label>
@@ -3340,6 +3375,8 @@ Loading history...
           question_text: questionText,
           image_base64: currentManualImageBase64,
           is_multiple_choice: isMulti,
+          marks: parseInt(document.getElementById('manualQuestionMarksInput')?.value, 10) || 1,
+          difficulty: document.getElementById('manualQuestionDifficultyInput')?.value || 'Medium',
           options: manualOptionsData.map(o => ({
             letter: o.letter,
             text: o.text.trim(),
@@ -4262,13 +4299,22 @@ Loading history...
           mediaHtml = `<div class="mt-2 p-2 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-center"><img src="${q.image_path}" class="max-h-48 rounded" /></div>`;
         }
 
+        const qMarks = Number(q.marks) > 0 ? Number(q.marks) : 1;
+        const qDiff = q.difficulty || 'Medium';
+        const diffCls = qDiff === 'Easy'
+          ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+          : (qDiff === 'Hard'
+            ? 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+            : 'bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800');
         const qText = q.question_text || q.question_html || 'No question prompt available';
         return `
           <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm hover:border-indigo-400 dark:hover:border-indigo-500 transition space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-xs font-black px-2.5 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 font-mono border border-indigo-200 dark:border-indigo-800">Q${idx + 1}</span>
                 <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700">${q.topic}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">${qMarks} ${qMarks === 1 ? 'Mark' : 'Marks'}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${diffCls}">${qDiff}</span>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-[10px] text-slate-400 font-mono">ID: ${q.id}</span>
@@ -4320,6 +4366,8 @@ Loading history...
       document.getElementById('editQId').value = q.id;
       document.getElementById('editQIdBadge').innerText = `#${q.id}`;
       document.getElementById('editQTopic').value = q.topic || '';
+      document.getElementById('editQMarks').value = Number(q.marks) > 0 ? Number(q.marks) : 1;
+      document.getElementById('editQDifficulty').value = ['Easy', 'Medium', 'Hard'].includes(q.difficulty) ? q.difficulty : 'Medium';
       document.getElementById('editQText').value = q.question_text || '';
 
       let options = [];
@@ -4355,6 +4403,8 @@ Loading history...
     async function saveEditedQuestion() {
       const qId = document.getElementById('editQId').value;
       const topic = document.getElementById('editQTopic').value.trim();
+      const marks = parseInt(document.getElementById('editQMarks').value, 10) || 1;
+      const difficulty = document.getElementById('editQDifficulty').value || 'Medium';
       const question_text = document.getElementById('editQText').value.trim();
 
       const optInputs = Array.from(document.querySelectorAll('#editQOptionsContainer .edit-q-opt-text'));
@@ -4377,7 +4427,9 @@ Loading history...
             question_text,
             options,
             correct_keys,
-            is_multiple_choice: correct_keys.length > 1
+            is_multiple_choice: correct_keys.length > 1,
+            marks,
+            difficulty
           })
         });
         const data = await res.json();

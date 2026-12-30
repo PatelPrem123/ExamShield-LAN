@@ -262,7 +262,7 @@ router.delete('/exam/questions', requireAdminAuth, asyncHandler(async (req, res)
 
 router.post('/teacher/questions/create', requireAdminAuth, asyncHandler(async (req, res) => {
   const exam = db.getActiveExam();
-  const { topic, question_text, image_base64, options, correct_keys, is_multiple_choice } = req.body;
+  const { topic, question_text, image_base64, options, correct_keys, is_multiple_choice, marks, difficulty } = req.body;
 
   if (!topic || !topic.trim()) {
     return res.status(400).json({ success: false, error: 'Topic is required.' });
@@ -329,6 +329,8 @@ router.post('/teacher/questions/create', requireAdminAuth, asyncHandler(async (r
   }
 
   const isMulti = !!is_multiple_choice || mappedCorrectKeys.length > 1;
+  const safeMarks = Math.max(1, Math.min(100, parseInt(marks, 10) || 1));
+  const safeDiff = ['Easy', 'Medium', 'Hard'].includes(difficulty) ? difficulty : 'Medium';
 
   db.insertQuestions(exam.id, [{
     topic: cleanTopic,
@@ -338,7 +340,9 @@ router.post('/teacher/questions/create', requireAdminAuth, asyncHandler(async (r
     options: formattedOptions,
     correct_keys: mappedCorrectKeys,
     correct_answers: mappedCorrectAnswers,
-    is_multiple_choice: isMulti
+    is_multiple_choice: isMulti,
+    marks: safeMarks,
+    difficulty: safeDiff
   }]);
 
   const topicsSummary = db.getTopicsSummary(exam.id);
@@ -374,7 +378,7 @@ router.put('/teacher/questions/:id', requireAdminAuth, asyncHandler(async (req, 
     return res.status(404).json({ success: false, error: 'Question not found.' });
   }
 
-  const { topic, question_text, image_base64, options, correct_keys, is_multiple_choice } = req.body;
+  const { topic, question_text, image_base64, options, correct_keys, is_multiple_choice, marks, difficulty } = req.body;
   if (!topic || !topic.trim()) {
     return res.status(400).json({ success: false, error: 'Topic is required.' });
   }
@@ -438,13 +442,17 @@ router.put('/teacher/questions/:id', requireAdminAuth, asyncHandler(async (req, 
   }
 
   const isMulti = !!is_multiple_choice || mappedCorrectKeys.length > 1;
+  const safeMarks = Math.max(1, Math.min(100, parseInt(marks, 10) || 1));
+  const safeDiff = ['Easy', 'Medium', 'Hard'].includes(difficulty) ? difficulty : 'Medium';
   db.updateQuestion(qId, {
     topic: cleanTopic,
     question_text: cleanText,
     question_html: questionHtml,
     options_json: JSON.stringify(formattedOptions),
     correct_answers_json: JSON.stringify(mappedCorrectKeys),
-    is_multiple_choice: isMulti
+    is_multiple_choice: isMulti,
+    marks: safeMarks,
+    difficulty: safeDiff
   });
 
   db.addAuditLog('Teacher', 'EDIT_QUESTION', `Updated question #${qId} in topic "${cleanTopic}"`);

@@ -1033,6 +1033,9 @@
                 <span id="currentTopicBadge" class="px-3 py-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold">
                   Hardware
                 </span>
+                <span id="currentQuestionMetaBadge" class="px-2.5 py-1 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-xl text-xs font-bold">
+                  1 Mark • Medium
+                </span>
               </div>
 
               <!-- Question Mode Indicator -->
@@ -2604,6 +2607,17 @@
       // Badges
       document.getElementById('currentQNumberBadge').innerText = `Question ${currentIndex + 1} of ${questions.length}`;
       document.getElementById('currentTopicBadge').innerText = q.topic || 'General';
+      const metaBadge = document.getElementById('currentQuestionMetaBadge');
+      if (metaBadge) {
+        const qMarks = Number(q.marks) > 0 ? Number(q.marks) : 1;
+        const qDiff = ['Easy', 'Medium', 'Hard'].includes(q.difficulty) ? q.difficulty : 'Medium';
+        metaBadge.innerText = `${qMarks} ${qMarks === 1 ? 'Mark' : 'Marks'} • ${qDiff}`;
+        metaBadge.className = qDiff === 'Easy'
+          ? 'px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-bold'
+          : (qDiff === 'Hard'
+            ? 'px-2.5 py-1 bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-bold'
+            : 'px-2.5 py-1 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-xl text-xs font-bold');
+      }
 
       const multiBadge = document.getElementById('multipleChoiceBadge');
       if (q.is_multiple_choice) {
