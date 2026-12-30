@@ -47,8 +47,9 @@ Unlike cloud-based assessment software that demands continuous high-speed intern
 * **Misconception & Trap Option Radar:** Instant detection of which wrong options students are selecting most often, pinpointing concept gaps during the exam.
 * **Air-Gapped Telemetry Sync:** Zero external cloud dependencies; lightweight Socket.IO events (`question_view`, `save_answer`, `heartbeat`) with automatic reconciliation.
 
-### 5. Flexible Marking Schemes
-* **Standard Marking Scheme:** +1 mark for correct answers, 0 for wrong, 0 for unattempted.
+### 5. Flexible Marking Schemes & Custom Question Weightage
+* **Custom Marks & Difficulty Tags:** Assign custom marks (`1`, `2`, `4`, `5`, etc.) and difficulty tags (`Easy`, `Medium`, `Hard`) per question in Standard Mode for mixed-weightage assessments.
+* **Standard Marking Scheme:** Per-question custom marks (default +1) for correct answers, 0 for wrong, 0 for unattempted.
 * **Competitive Negative Marking (JEE / NEET / GATE Pattern):** +4 marks for correct answers, -1 mark penalty for wrong answers, and 0 for skipped questions (total percentage clamped at minimum 0%).
 * **Mutual Exclusivity:** Competitive Mode automatically adjusts timer rules to avoid conflicting timer conditions.
 
@@ -64,9 +65,10 @@ Unlike cloud-based assessment software that demands continuous high-speed intern
 * **Universal CSV Export:** UTF-8 BOM CSV files compatible with Excel, LibreOffice, and Google Sheets.
 * **Certificate Marksheet:** Institutional marksheet with header logo, topic scores breakdown, pass/fail status, and 1-click Print/PDF.
 
-### 7. 💾 1-Click Data Portability (School PC ➔ Home Laptop)
+### 7. 💾 1-Click Data Portability & 10-Minute Live Auto-Backup
+* **Automatic Live Exam Backup:** Every 10 minutes while any student session is `in_progress` or `waiting`, SQLite writes an online snapshot (`auto_backup_YYYY-MM-DD_HH-mm-ss.db`) with automatic 10-file rotation—protecting against power cuts with zero student lag.
 * **1-Click Snapshot Backup (.db):** Checkpoints SQLite WAL and downloads a timestamped backup snapshot (`ExamShield_Backup_YYYY-MM-DD.db`).
-* **1-Click Hot-Swap Restore:** Upload any snapshot `.db` file onto any computer running ExamShield. The engine validates table schemas and hot-swaps active database connections in under 50ms!
+* **1-Click Hot-Swap Restore:** Upload any snapshot `.db` file onto any computer running ExamShield. The engine validates table schemas with `PRAGMA integrity_check` and atomic rollback protection.
 * **Home Grading Workflow:** Teachers take the backup on a USB pen drive to grade papers, review solutions, or export reports from home without staying late in the school lab.
 
 ### 8. ⚡ Dual-Channel Answer Persistence (WebSocket + HTTP REST Fallback)
@@ -79,6 +81,7 @@ Unlike cloud-based assessment software that demands continuous high-speed intern
 * **Animated Radial Progress Meter:** Circular score ring with ease-out countup animation from 0% to the target percentage.
 * **Automatic Celebration Confetti:** Full-screen physics confetti particle cannon triggers automatically as soon as the score animation completes.
 * **Proportional 4-Stat Metric Grid:** Balanced, uniform cards for *Total Score*, *Correct*, *Time Spent*, and *Violations* with clean baseline alignment and dynamic alerts.
+* **Printable A4 PDF Scorecard:** 1-click **Print / Save PDF Scorecard** button generates a crisp white A4 report card (safe in Dark Mode) with Candidate Name, Batch, Exam Set, Score, Right/Wrong/Skipped, Topic-Wise Mastery Table, and Integrity Audit.
 * **Instructor Answer Key Review Lock:** Detailed question-by-question explanations remain securely locked until the instructor enables review globally or individually.
 
 ### 10. 📱 Multi-Platform Navigation & Responsive Touch Controls

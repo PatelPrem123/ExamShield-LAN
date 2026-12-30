@@ -231,7 +231,10 @@ Retrieves answer key, solutions, and explanations if unlocked by the instructor.
 | `POST` | `/api/upload/docx` | Upload and parse Microsoft Word (`.docx`) file; extracts diagrams. |
 | `GET` | `/api/teacher/questions/preview`| Paginated list of ingested questions with topic breakdown. |
 | `DELETE`| `/api/exam/questions` | Clear all questions from active question bank. |
-| `POST` | `/api/teacher/questions/create` | Manually insert a single custom question. |
+| `POST` | `/api/teacher/questions/create` | Manually insert a single custom question (supports `marks` and `difficulty`). |
+| `PUT` | `/api/teacher/questions/:id` | Edit an existing question's topic, prompt, options, correct answer(s), `marks`, or `difficulty`. |
+| `DELETE` | `/api/teacher/questions/:id` | Delete an individual question from the Question Bank (blocked with `409` during active exam). |
+| `PUT` | `/api/teacher/topics/rename` | Rename a Question Bank topic across all its questions. |
 | `GET` | `/api/teacher/questions/export-docx` | Download current question bank as a Word `.docx` file. |
 
 ---
@@ -246,6 +249,7 @@ Retrieves answer key, solutions, and explanations if unlocked by the instructor.
 | `POST` | `/api/teacher/review-permission/all` | Toggle global answer review permissions for all candidates. |
 | `POST` | `/api/teacher/review-permission/student` | Toggle solution review access for an individual student. |
 | `GET` | `/api/teacher/database/backup` | Download live SQLite database snapshot (`examshield.db`). |
+| `GET` | `/api/teacher/backups/auto-status` | Get 10-minute auto-backup status, count, and latest snapshot metadata. |
 | `POST` | `/api/teacher/database/restore`| Restore database snapshot from an uploaded file. |
 
 ---

@@ -67,6 +67,8 @@ erDiagram
         text options_json
         text correct_answers_json
         int is_multiple_choice
+        int marks
+        text difficulty
         datetime created_at
     }
 
@@ -96,6 +98,8 @@ erDiagram
         text violations_json
         int allow_review
         text topic_scores_json
+        text question_times_json
+        text recovery_pin
         datetime start_time
         datetime last_heartbeat
         datetime submitted_at
@@ -167,6 +171,8 @@ Stores individual questions, options, diagram HTML, topics, and answer keys.
 | `options_json` | `TEXT` | `NOT NULL` | - | JSON Array of options: `[{"label": "A", "text": "..."}]` |
 | `correct_answers_json` | `TEXT` | `NOT NULL` | - | JSON Array of correct letters: `["A", "C"]` |
 | `is_multiple_choice` | `INTEGER` | `NOT NULL` | `0` | 1 if multi-select, 0 if single choice |
+| `marks` | `INTEGER` | - | `1` | Custom question marks in Standard Mode |
+| `difficulty` | `TEXT` | - | `'Medium'` | Difficulty tag (`Easy`, `Medium`, `Hard`) |
 | `created_at` | `DATETIME` | - | `CURRENT_TIMESTAMP` | Ingestion timestamp |
 
 ---
